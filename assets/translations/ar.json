@@ -1,0 +1,241 @@
+{
+  "app_name": "مواعيدي",
+  "app_tagline": "حجز المواعيد الطبية في الكويت",
+
+  "general": {
+    "confirm": "تأكيد",
+    "cancel": "إلغاء",
+    "save": "حفظ",
+    "back": "رجوع",
+    "done": "تم",
+    "loading": "جارٍ التحميل...",
+    "error": "حدث خطأ",
+    "retry": "إعادة المحاولة",
+    "close": "إغلاق",
+    "search": "بحث",
+    "all": "الكل",
+    "today": "اليوم",
+    "coming_soon": "قريباً"
+  },
+
+  "auth": {
+    "welcome": "مرحباً بك في مواعيدي",
+    "select_type": "حدد نوع حسابك للمتابعة",
+    "patient": "مريض",
+    "patient_subtitle": "احجز مواعيد، اختر الطبيب، وتابع صحتك",
+    "clinic": "عيادة / طبيب",
+    "clinic_subtitle": "أدر المواعيد والمرضى بكفاءة عالية",
+    "phone_number": "رقم الجوال",
+    "enter_phone": "أدخل رقم جوالك للمتابعة",
+    "send_otp": "إرسال رمز التحقق",
+    "otp_title": "رمز التحقق",
+    "enter_otp": "أدخل الرمز المرسل إلى رقم جوالك",
+    "confirm_login": "تأكيد ودخول",
+    "resend_otp": "إعادة الإرسال",
+    "no_otp": "لم تستلم الرمز؟",
+    "logout": "تسجيل الخروج"
+  },
+
+  "patient_home": {
+    "greeting": "صباح الخير،",
+    "search_hint": "ابحث عن عيادة أو تخصص...",
+    "specialties": "التخصصات",
+    "view_all": "عرض الكل",
+    "nearby_clinics": "عيادات قريبة",
+    "available_today": "متاح اليوم"
+  },
+
+  "clinic_detail": {
+    "select_doctor": "اختر الطبيب",
+    "available_times": "الأوقات المتاحة",
+    "confirm_continue": "تأكيد الاختيار وتابع",
+    "doctors": "أطباء",
+    "patients_count": "مريض",
+    "years": "سنوات"
+  },
+
+  "booking": {
+    "title": "تأكيد الحجز",
+    "subtitle": "مراجعة بيانات موعدك",
+    "clinic": "العيادة",
+    "doctor": "الطبيب",
+    "date": "التاريخ",
+    "time": "الوقت",
+    "deposit_title": "رسوم ضمان الحجز",
+    "amount_required": "المبلغ المطلوب",
+    "payment_method": "طريقة الدفع",
+    "card": "بطاقة",
+    "knet": "KNET",
+    "apple_pay": "Apple Pay",
+    "deposit_note": "تُحتسب رسوم الضمان من قيمة الكشف. في حال الإلغاء قبل 24 ساعة تُسترد كاملاً.",
+    "confirm_pay": "تأكيد الدفع والحجز"
+  },
+
+  "booking_success": {
+    "title": "تم تأكيد الحجز!",
+    "subtitle": "موعدك محجوز بنجاح.\nستصلك رسالة تذكير قبل الموعد بساعة.",
+    "booking_number": "رقم الحجز",
+    "view_appointments": "عرض مواعيدي",
+    "go_home": "العودة للرئيسية"
+  },
+
+  "appointments": {
+    "title": "مواعيدي",
+    "upcoming": "القادمة",
+    "past": "السابقة",
+    "cancelled": "الملغاة",
+    "cancel_booking": "إلغاء الحجز",
+    "details": "التفاصيل",
+    "no_upcoming": "لا توجد مواعيد قادمة",
+    "no_past": "لا توجد مواعيد سابقة",
+    "no_cancelled": "لا توجد مواعيد ملغاة"
+  },
+
+  "appointment_detail": {
+    "status": "حالة الموعد",
+    "call": "اتصال",
+    "calendar": "التقويم",
+    "share": "مشاركة",
+    "directions": "الاتجاهات",
+    "appointment_details": "تفاصيل الموعد",
+    "payment_details": "تفاصيل الدفع",
+    "deposit": "رسوم الضمان",
+    "booking_number": "رقم الحجز",
+    "payment_status": "حالة الدفع",
+    "paid": "تم الدفع ✓",
+    "invoice": "الفاتورة",
+    "download": "تحميل",
+    "cancellation_policy": "⚠️ سياسة الإلغاء",
+    "cancel_before": "الإلغاء قبل 24 ساعة → استرداد كامل للمبلغ",
+    "cancel_within": "الإلغاء خلال 24 ساعة → لا يسترد المبلغ",
+    "cancel_btn": "🚫 إلغاء الموعد واسترداد المبلغ"
+  },
+
+  "status": {
+    "confirmed": "مؤكد ✓",
+    "pending": "منتظر ⏳",
+    "done": "تم ✓",
+    "cancelled": "ملغي ✕",
+    "waiting": "بالعيادة 🚶"
+  },
+
+  "profile": {
+    "title": "حسابي",
+    "total_appointments": "موعد كلي",
+    "clinics_visited": "عيادات",
+    "upcoming": "قادمة",
+    "health_profile": "🩺 ملفي الصحي",
+    "blood_type": "فصيلة الدم",
+    "age": "العمر",
+    "allergies": "الحساسية",
+    "full_name": "الاسم الكامل",
+    "phone": "رقم الجوال",
+    "birth_date": "تاريخ الميلاد",
+    "payment_methods": "طرق الدفع",
+    "notifications": "الإشعارات",
+    "language": "اللغة",
+    "security": "الأمان والخصوصية",
+    "support": "تواصل معنا",
+    "edit_profile": "✏️ تعديل الملف",
+    "logout": "🚪 تسجيل الخروج"
+  },
+
+  "edit_profile": {
+    "title": "تعديل الملف الشخصي",
+    "subtitle": "حدّث بياناتك الشخصية والصحية",
+    "personal_info": "المعلومات الشخصية",
+    "health_info": "المعلومات الصحية",
+    "emergency_contact": "جهة الطوارئ",
+    "save_changes": "💾 حفظ التغييرات"
+  },
+
+  "clinic_dashboard": {
+    "today_appointments": "اليوم",
+    "done": "تم",
+    "waiting": "منتظر",
+    "cancelled": "إلغاء",
+    "progress_title": "نسبة الإنجاز اليوم",
+    "upcoming": "المواعيد القادمة",
+    "view_all": "عرض الكل"
+  },
+
+  "clinic_schedule": {
+    "title": "إدارة الجدول",
+    "subtitle": "اضغط على المريض لعرض التفاصيل"
+  },
+
+  "clinic_patients": {
+    "title": "المرضى",
+    "subtitle": "جميع مرضى العيادة",
+    "search_hint": "ابحث باسم المريض أو الرقم...",
+    "today": "اليوم",
+    "this_week": "هذا الأسبوع",
+    "all": "الكل"
+  },
+
+  "clinic_patient_detail": {
+    "title": "تفاصيل المريض",
+    "appointment_status": "حالة الموعد",
+    "appointment_details": "تفاصيل الموعد",
+    "patient_info": "معلومات المريض",
+    "medical_note": "ملاحظة طبية",
+    "note_hint": "أضف ملاحظة طبية للمريض...",
+    "save_note": "💾 حفظ الملاحظة",
+    "available_actions": "الإجراءات المتاحة",
+    "accept": "قبول الموعد",
+    "reject": "رفض الموعد",
+    "remind": "تذكير المريض",
+    "arrived": "وصل للعيادة",
+    "reschedule": "إعادة جدولة",
+    "complete": "إتمام الموعد",
+    "postpone": "تأجيل مؤقت",
+    "reactivate": "إعادة تفعيل",
+    "refund": "استرداد المبلغ",
+    "follow_up": "حجز متابعة",
+    "add_note": "إضافة ملاحظة"
+  },
+
+  "clinic_settings": {
+    "title": "الإعدادات",
+    "subtitle": "إدارة بيانات وأوقات العيادة",
+    "clinic_info": "معلومات العيادة",
+    "clinic_name": "اسم العيادة",
+    "address": "العنوان",
+    "phone": "رقم التواصل",
+    "work_hours": "ساعات العمل",
+    "working_times": "أوقات الدوام",
+    "holidays": "أيام الإجازة",
+    "accept_new": "قبول المواعيد الجديدة",
+    "doctors": "الأطباء",
+    "add_doctor": "إضافة طبيب جديد",
+    "subscription": "الاشتراك",
+    "current_plan": "الباقة الحالية",
+    "reports": "التقارير والإحصائيات",
+    "edit": "تعديل"
+  },
+
+  "bottom_nav": {
+    "home": "الرئيسية",
+    "appointments": "مواعيدي",
+    "search": "بحث",
+    "profile": "حسابي",
+    "schedule": "الجدول",
+    "patients": "المرضى",
+    "settings": "الإعدادات"
+  },
+
+  "specialties": {
+    "dentistry": "أسنان",
+    "ophthalmology": "عيون",
+    "cardiology": "قلب",
+    "orthopedics": "عظام",
+    "neurology": "أعصاب",
+    "pediatrics": "أطفال",
+    "general": "عام",
+    "pulmonology": "تنفسية",
+    "dermatology": "جلدية",
+    "ent": "أذن وأنف",
+    "laboratory": "مختبرات",
+    "internal": "داخلية"
+  }
+}

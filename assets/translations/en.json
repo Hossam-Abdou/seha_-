@@ -1,0 +1,65 @@
+{
+  "app_name": "Mawaeedi",
+  "app_tagline": "Medical appointment booking in Kuwait",
+
+  "general": {
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "save": "Save",
+    "back": "Back",
+    "done": "Done",
+    "loading": "Loading...",
+    "error": "An error occurred",
+    "retry": "Retry",
+    "close": "Close",
+    "search": "Search",
+    "all": "All",
+    "today": "Today",
+    "coming_soon": "Coming soon"
+  },
+
+  "auth": {
+    "welcome": "Welcome to Mawaeedi",
+    "select_type": "Select your account type to continue",
+    "patient": "Patient",
+    "patient_subtitle": "Book appointments, choose your doctor, track your health",
+    "clinic": "Clinic / Doctor",
+    "clinic_subtitle": "Manage appointments and patients efficiently",
+    "phone_number": "Phone Number",
+    "enter_phone": "Enter your phone number to continue",
+    "send_otp": "Send Verification Code",
+    "otp_title": "Verification Code",
+    "enter_otp": "Enter the code sent to your phone",
+    "confirm_login": "Confirm & Login",
+    "resend_otp": "Resend",
+    "no_otp": "Didn't receive the code?",
+    "logout": "Logout"
+  },
+
+  "patient_home": {
+    "greeting": "Good morning,",
+    "search_hint": "Search for a clinic or specialty...",
+    "specialties": "Specialties",
+    "view_all": "View All",
+    "nearby_clinics": "Nearby Clinics",
+    "available_today": "Available Today"
+  },
+
+  "status": {
+    "confirmed": "Confirmed ✓",
+    "pending": "Pending ⏳",
+    "done": "Done ✓",
+    "cancelled": "Cancelled ✕",
+    "waiting": "At Clinic 🚶"
+  },
+
+  "bottom_nav": {
+    "home": "Home",
+    "appointments": "Appointments",
+    "search": "Search",
+    "profile": "Profile",
+    "schedule": "Schedule",
+    "patients": "Patients",
+    "settings": "Settings"
+  }
+}

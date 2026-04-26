@@ -1,0 +1,2760 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مواعيدي – حجز العيادات</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --p-primary: #0D6E6E; --p-primary-2: #0A5757; --p-accent: #13C4A3;
+  --p-light: #E6F7F5; --p-mid: #B2E5DE;
+  --c-primary: #1E3A8A; --c-accent: #3B82F6; --c-light: #EFF6FF; --c-mid: #BFDBFE;
+  --white: #FFFFFF; --bg: #F8FAFA; --card: #FFFFFF;
+  --text: #0F2027; --text-sub: #4B6A6A; --text-hint: #99BABA;
+  --border: rgba(13,110,110,0.1);
+  --red: #DC2626; --red-light: #FEF2F2;
+  --amber: #D97706; --amber-light: #FFFBEB;
+  --green: #16A34A; --green-light: #F0FDF4;
+  --radius: 20px; --radius-sm: 12px;
+  --shadow: 0 4px 24px rgba(13,110,110,0.1);
+  --shadow-lg: 0 12px 48px rgba(13,110,110,0.15);
+}
+body, html {
+  font-family: 'Cairo', sans-serif; direction: rtl;
+  background: #C8D8D8; color: var(--text);
+  min-height: 100vh; display: flex; flex-direction: column;
+  align-items: center; padding: 20px 12px 40px; gap: 16px;
+}
+.mode-switcher {
+  display: flex; gap: 8px;
+  background: rgba(255,255,255,0.65); backdrop-filter: blur(12px);
+  border-radius: 50px; padding: 6px;
+  border: 1px solid rgba(255,255,255,0.8);
+}
+.mode-btn {
+  padding: 8px 22px; border-radius: 50px; font-size: 13px; font-weight: 600;
+  font-family: 'Cairo', sans-serif; border: none; cursor: pointer;
+  color: var(--text-sub); background: transparent; transition: all 0.25s;
+}
+.mode-btn.patient-active { background: var(--p-primary); color: #fff; }
+.mode-btn.clinic-active { background: var(--c-primary); color: #fff; }
+.screen-nav {
+  display: flex; gap: 6px;
+  background: rgba(255,255,255,0.55); backdrop-filter: blur(10px);
+  border-radius: 50px; padding: 5px;
+  border: 1px solid rgba(255,255,255,0.7);
+  flex-wrap: wrap; justify-content: center;
+}
+.snav-btn {
+  padding: 6px 14px; border-radius: 50px; font-size: 11px; font-weight: 600;
+  font-family: 'Cairo', sans-serif; border: none; cursor: pointer;
+  color: var(--text-sub); background: transparent; transition: all 0.2s;
+}
+.snav-btn.patient-active { background: var(--p-primary); color: #fff; }
+.snav-btn.clinic-active { background: var(--c-primary); color: #fff; }
+.app-wrap {
+  max-width: 400px; width: 100%; min-height: 700px;
+  border-radius: 36px; overflow: hidden;
+  box-shadow: 0 20px 80px rgba(0,0,0,0.22);
+  background: var(--bg); position: relative;
+}
+.screen { display: flex; margin-bottom: 40px; page-break-after: always; flex-direction: column; min-height: 700px; }
+.screen.active { display: flex; }
+.scroll-content { flex: 1; overflow-y: auto; padding-bottom: 80px; }
+.scroll-content::-webkit-scrollbar { display: none; }
+
+/* ── SHARED ── */
+.screen-header {
+  background: #fff; padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 14px;
+}
+.sh-title { font-size: 17px; font-weight: 700; }
+.sh-sub { font-size: 13px; color: var(--text-sub); margin-top: 2px; }
+.back-btn {
+  width: 38px; height: 38px; border-radius: 50%;
+  border: 1.5px solid var(--border); background: transparent;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 18px; color: var(--text); flex-shrink: 0;
+}
+.back-btn.p-style { border-color: var(--p-mid); color: var(--p-primary); }
+.back-btn.c-style { border-color: var(--c-mid); color: var(--c-primary); }
+.primary-btn {
+  width: 100%; padding: 16px; border-radius: 50px;
+  border: none; font-size: 16px; font-weight: 700;
+  cursor: pointer; font-family: 'Cairo', sans-serif; transition: all 0.15s;
+}
+.primary-btn.p-btn { background: var(--p-primary); color: #fff; }
+.primary-btn.c-btn { background: var(--c-primary); color: #fff; }
+.primary-btn:active { opacity: 0.88; transform: scale(0.99); }
+
+/* ── BOTTOM BARS ── */
+.pat-bottom-bar {
+  background: #fff; border-top: 1px solid var(--border);
+  display: flex; padding: 10px 0 14px;
+  position: sticky; bottom: 0; z-index: 20;
+}
+.pbb-item {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  cursor: pointer; padding: 4px 0; color: var(--text-hint);
+  border: none; background: none; font-family: 'Cairo', sans-serif;
+  transition: color 0.2s;
+}
+.pbb-item.active { color: var(--p-primary); }
+.pbb-icon { font-size: 20px; }
+.pbb-label { font-size: 10px; font-weight: 600; }
+.clinic-bottom-bar {
+  background: #fff; border-top: 1px solid rgba(30,58,138,0.1);
+  display: flex; padding: 10px 0 14px;
+  position: sticky; bottom: 0; z-index: 20;
+}
+.cbb-item {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  cursor: pointer; padding: 4px 0; color: var(--text-hint);
+  border: none; background: none; font-family: 'Cairo', sans-serif;
+}
+.cbb-item.active { color: var(--c-primary); }
+.cbb-icon { font-size: 20px; }
+.cbb-label { font-size: 10px; font-weight: 600; }
+
+/* ── SPLASH ── */
+#screen-splash {
+  align-items: center; justify-content: center; text-align: center;
+  gap: 0; padding: 48px 28px; position: relative; overflow: hidden;
+}
+.splash-logo-wrap {
+  width: 100px; height: 100px; border-radius: 32px;
+  background: rgba(255,255,255,0.15); border: 2px solid rgba(255,255,255,0.3);
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 24px; backdrop-filter: blur(8px);
+}
+.splash-logo-wrap svg { width: 52px; height: 52px; }
+.splash-title { font-size: 36px; font-weight: 900; color: #fff; letter-spacing: -1px; margin-bottom: 8px; }
+.splash-sub { font-size: 15px; color: rgba(255,255,255,0.72); line-height: 1.6; margin-bottom: 40px; }
+.splash-pills { display: flex; gap: 10px; justify-content: center; margin-bottom: 48px; flex-wrap: wrap; }
+.splash-pill {
+  background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25);
+  padding: 6px 16px; border-radius: 50px; font-size: 12px; color: rgba(255,255,255,0.85);
+}
+.splash-cta {
+  background: #fff; color: var(--p-primary); border: none;
+  padding: 16px 48px; border-radius: 50px; font-size: 17px; font-weight: 700;
+  cursor: pointer; font-family: 'Cairo', sans-serif;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.2); transition: transform 0.15s; position: relative; z-index: 1;
+}
+
+/* ── USER TYPE ── */
+#screen-usertype { background: var(--white); }
+.usertype-body { padding: 36px 24px; flex: 1; display: flex; flex-direction: column; }
+.ut-logo { width: 52px; height: 52px; border-radius: 16px; background: var(--p-light); display: flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 20px; }
+.ut-heading { font-size: 26px; font-weight: 800; }
+.ut-sub { font-size: 14px; color: var(--text-sub); margin-top: 6px; line-height: 1.6; margin-bottom: 32px; }
+.type-card {
+  border-radius: var(--radius); padding: 24px 20px;
+  display: flex; align-items: center; gap: 18px; cursor: pointer;
+  transition: all 0.2s; border: 1.5px solid transparent; margin-bottom: 14px;
+}
+.type-card.patient-card { background: linear-gradient(135deg,#E6F7F5,#F0FAFA); border-color: var(--p-mid); }
+.type-card.clinic-card { background: linear-gradient(135deg,#EFF6FF,#F0F4FF); border-color: var(--c-mid); }
+.type-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.type-icon { width: 60px; height: 60px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 28px; flex-shrink: 0; }
+.type-icon.patient { background: var(--p-primary); }
+.type-icon.clinic { background: var(--c-primary); }
+.type-info h3 { font-size: 17px; font-weight: 700; }
+.type-info p { font-size: 13px; color: var(--text-sub); margin-top: 4px; line-height: 1.5; }
+.type-arrow { margin-right: auto; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.type-arrow.p { background: var(--p-light); color: var(--p-primary); }
+.type-arrow.c { background: var(--c-light); color: var(--c-primary); }
+
+/* ── LOGIN ── */
+#screen-login, #screen-clinic-login { background: var(--white); }
+.login-header-bar { padding: 20px 20px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 14px; }
+.lhb-info h2 { font-size: 18px; font-weight: 700; }
+.lhb-info p { font-size: 13px; color: var(--text-sub); margin-top: 2px; }
+.login-body { padding: 28px 20px; flex: 1; display: flex; flex-direction: column; gap: 20px; }
+.field-group { display: flex; flex-direction: column; gap: 8px; }
+.field-label { font-size: 13px; font-weight: 600; color: var(--text-sub); }
+.phone-wrap { display: flex; gap: 10px; }
+.country-code {
+  padding: 14px; border-radius: var(--radius-sm); border: 1.5px solid var(--border);
+  background: var(--bg); font-size: 14px; font-family: 'Cairo', sans-serif;
+  flex-shrink: 0; width: 96px; outline: none;
+}
+.field-input {
+  width: 100%; padding: 14px 16px; border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border); font-size: 16px;
+  font-family: 'Cairo', sans-serif; color: var(--text); background: var(--bg);
+  outline: none; transition: border-color 0.2s;
+}
+.field-input:focus { border-color: var(--p-primary); }
+.otp-wrap { display: flex; gap: 10px; }
+.otp-cell {
+  flex: 1; padding: 16px 0; text-align: center; font-size: 24px; font-weight: 700;
+  border-radius: var(--radius-sm); border: 1.5px solid var(--border);
+  background: var(--bg); color: var(--text); outline: none;
+}
+.resend-hint { text-align: center; font-size: 13px; color: var(--text-sub); }
+.resend-hint span { color: var(--p-primary); font-weight: 600; cursor: pointer; }
+
+/* ── PATIENT HOME ── */
+#screen-patient-home { background: var(--bg); }
+.pat-home-header {
+  background: linear-gradient(135deg, var(--p-primary), var(--p-accent));
+  padding: 24px 20px 60px; position: relative; overflow: hidden;
+}
+.pat-home-header::before {
+  content: ''; position: absolute; top: -40px; left: -40px;
+  width: 180px; height: 180px; border-radius: 50%;
+  background: rgba(255,255,255,0.07);
+}
+.phh-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.phh-greeting { font-size: 14px; color: rgba(255,255,255,0.75); }
+.phh-name { font-size: 22px; font-weight: 800; color: #fff; }
+.phh-notif {
+  width: 42px; height: 42px; border-radius: 50%;
+  background: rgba(255,255,255,0.18); border: 1.5px solid rgba(255,255,255,0.3);
+  display: flex; align-items: center; justify-content: center; font-size: 19px; cursor: pointer;
+}
+.phh-search {
+  background: #fff; border-radius: 50px; padding: 13px 18px;
+  display: flex; align-items: center; gap: 10px;
+  position: relative; bottom: -22px; right: 20px; left: 20px;
+  box-shadow: var(--shadow-lg); cursor: pointer;
+}
+.phh-search svg { color: var(--text-hint); flex-shrink: 0; }
+.phh-search input {
+  flex: 1; border: none; outline: none; font-size: 14px;
+  font-family: 'Cairo', sans-serif; color: var(--text); background: transparent;
+}
+.phh-search input::placeholder { color: var(--text-hint); }
+.pat-content { padding-top: 38px; }
+.section-row { display: flex; align-items: center; justify-content: space-between; padding: 20px 20px 12px; }
+.section-title { font-size: 16px; font-weight: 700; }
+.section-more { font-size: 13px; font-weight: 600; color: var(--p-primary); cursor: pointer; }
+.specs-scroll { display: flex; gap: 10px; padding: 0 20px 4px; overflow-x: auto; scrollbar-width: none; }
+.specs-scroll::-webkit-scrollbar { display: none; }
+.spec-chip {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 14px 18px; border-radius: 16px; background: #fff;
+  border: 1.5px solid var(--border); cursor: pointer; flex-shrink: 0; transition: all 0.2s;
+}
+.spec-chip.active { background: var(--p-primary); border-color: var(--p-primary); }
+.spec-chip.active .spec-label { color: #fff; }
+.spec-icon { font-size: 24px; }
+.spec-label { font-size: 11px; font-weight: 600; color: var(--text-sub); white-space: nowrap; }
+.clinics-list { display: flex; flex-direction: column; gap: 14px; padding: 0 20px 24px; }
+.clinic-card {
+  background: #fff; border-radius: var(--radius); border: 1px solid rgba(13,110,110,0.08);
+  padding: 18px; cursor: pointer; transition: all 0.2s;
+  box-shadow: 0 2px 12px rgba(13,110,110,0.06);
+}
+.clinic-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.cc-top { display: flex; gap: 14px; align-items: flex-start; }
+.cc-avatar { width: 54px; height: 54px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }
+.cc-info { flex: 1; }
+.cc-name { font-size: 15px; font-weight: 700; }
+.cc-spec { font-size: 12px; color: var(--text-sub); margin-top: 3px; }
+.cc-rating { background: var(--amber-light); color: var(--amber); padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+.cc-meta { display: flex; gap: 14px; margin-top: 12px; align-items: center; }
+.cc-badge { font-size: 12px; color: var(--text-sub); display: flex; align-items: center; gap: 4px; }
+.cc-avail { margin-right: auto; background: var(--p-light); color: var(--p-primary); padding: 4px 12px; border-radius: 50px; font-size: 11px; font-weight: 700; }
+
+/* ── CLINIC DETAIL ── */
+#screen-clinic-detail { background: var(--bg); }
+.cd-hero { background: linear-gradient(135deg, var(--p-primary), #0A8A8A); padding: 20px 20px 30px; }
+.cd-hero-back { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+.cd-back-btn { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.2); border: none; cursor: pointer; color: #fff; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+.cd-hero-body { display: flex; gap: 16px; align-items: center; }
+.cd-avatar { width: 68px; height: 68px; border-radius: 20px; background: rgba(255,255,255,0.18); border: 2px solid rgba(255,255,255,0.35); display: flex; align-items: center; justify-content: center; font-size: 32px; }
+.cd-hero-info h2 { font-size: 19px; font-weight: 800; color: #fff; }
+.cd-hero-info p { font-size: 13px; color: rgba(255,255,255,0.75); margin-top: 4px; }
+.cd-hero-info .cd-stars { font-size: 13px; color: rgba(255,255,255,0.85); margin-top: 6px; font-weight: 600; }
+.cd-stats { display: flex; background: #fff; border-radius: 18px; margin: -18px 16px 0; box-shadow: var(--shadow-lg); border: 1px solid rgba(13,110,110,0.08); overflow: hidden; }
+.cd-stat { flex: 1; text-align: center; padding: 14px 8px; }
+.cd-stat:not(:last-child) { border-left: 1px solid rgba(13,110,110,0.08); }
+.cd-stat-val { font-size: 20px; font-weight: 800; color: var(--p-primary); }
+.cd-stat-lab { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
+.doctors-row { display: flex; gap: 12px; padding: 0 20px 4px; overflow-x: auto; scrollbar-width: none; }
+.doctors-row::-webkit-scrollbar { display: none; }
+.doc-chip { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 16px; border-radius: var(--radius); background: #fff; border: 1.5px solid var(--border); cursor: pointer; flex-shrink: 0; min-width: 105px; transition: all 0.2s; }
+.doc-chip.active { border-color: var(--p-primary); background: var(--p-light); }
+.doc-avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--p-light); display: flex; align-items: center; justify-content: center; font-size: 22px; }
+.doc-name { font-size: 12px; font-weight: 700; text-align: center; }
+.doc-spec { font-size: 10px; color: var(--text-sub); }
+.times-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; padding: 4px 20px 8px; }
+.time-slot { padding: 12px 6px; border-radius: var(--radius-sm); border: 1.5px solid var(--border); text-align: center; font-size: 13px; font-weight: 600; cursor: pointer; background: #fff; transition: all 0.2s; }
+.time-slot:hover { border-color: var(--p-primary); color: var(--p-primary); }
+.time-slot.active { background: var(--p-primary); color: #fff; border-color: var(--p-primary); }
+.time-slot.taken { background: var(--bg); color: var(--text-hint); cursor: not-allowed; border-color: transparent; text-decoration: line-through; }
+.book-action-wrap { padding: 16px 20px 24px; }
+
+/* ── BOOKING ── */
+#screen-booking { background: var(--bg); }
+.booking-body { padding: 20px; flex: 1; display: flex; flex-direction: column; gap: 16px; }
+.booking-summary { background: var(--p-light); border-radius: var(--radius); padding: 20px; display: flex; flex-direction: column; gap: 14px; border: 1px solid var(--p-mid); }
+.bs-row { display: flex; align-items: center; gap: 14px; }
+.bs-icon { width: 38px; height: 38px; border-radius: 12px; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.bs-label { font-size: 11px; color: var(--text-sub); }
+.bs-val { font-size: 14px; font-weight: 700; margin-top: 1px; }
+.pay-card { background: #fff; border-radius: var(--radius); border: 1px solid rgba(13,110,110,0.1); padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.pay-title { font-size: 15px; font-weight: 700; }
+.pay-amount-row { display: flex; justify-content: space-between; align-items: center; background: var(--p-light); padding: 14px; border-radius: 12px; }
+.pay-label { font-size: 13px; color: var(--text-sub); }
+.pay-val { font-size: 22px; font-weight: 800; color: var(--p-primary); }
+.pay-divider { height: 1px; background: var(--border); }
+.pay-methods { display: flex; gap: 10px; }
+.pay-method { flex: 1; padding: 14px 8px; border-radius: 14px; border: 1.5px solid var(--border); text-align: center; cursor: pointer; transition: all 0.2s; }
+.pay-method.active { border-color: var(--p-primary); background: var(--p-light); }
+.pay-method-icon { font-size: 22px; }
+.pay-method-label { font-size: 11px; font-weight: 600; color: var(--text-sub); margin-top: 4px; }
+.pay-method.active .pay-method-label { color: var(--p-primary); }
+.pay-note { font-size: 12px; color: var(--text-hint); background: var(--bg); padding: 12px; border-radius: 10px; line-height: 1.6; }
+
+/* ── SUCCESS ── */
+#screen-success { background: #fff; }
+.success-ring { font-size: 72px; animation: pop 0.4s ease; }
+@keyframes pop { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.success-title { font-size: 24px; font-weight: 800; }
+.success-sub { font-size: 14px; color: var(--text-sub); line-height: 1.7; }
+.success-receipt { background: var(--bg); border-radius: 18px; padding: 20px; width: 100%; border: 1px solid var(--border); }
+.receipt-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.receipt-row:last-child { border-bottom: none; }
+.receipt-label { color: var(--text-sub); }
+.receipt-val { font-weight: 700; }
+.receipt-num { color: var(--p-primary); font-size: 15px; }
+
+/* ── MY APPOINTMENTS ── */
+#screen-my-appts { background: var(--bg); }
+.my-appts-header { background: linear-gradient(135deg, var(--p-primary), #0A8A8A); padding: 24px 20px 22px; }
+.mah-title { font-size: 22px; font-weight: 800; color: #fff; }
+.mah-sub { font-size: 14px; color: rgba(255,255,255,0.72); margin-top: 4px; }
+.appt-filter-tabs { display: flex; background: #fff; border-bottom: 1px solid var(--border); }
+.appt-tab { flex: 1; padding: 13px 8px; text-align: center; font-size: 13px; font-weight: 600; cursor: pointer; border-bottom: 2.5px solid transparent; color: var(--text-sub); border-top: none; border-right: none; border-left: none; background: none; font-family: 'Cairo', sans-serif; transition: all 0.2s; }
+.appt-tab.active { color: var(--p-primary); border-bottom-color: var(--p-primary); }
+.appts-list { display: flex; flex-direction: column; gap: 14px; padding: 16px 20px; }
+.appt-card { background: #fff; border-radius: var(--radius); border: 1px solid rgba(13,110,110,0.08); padding: 18px; box-shadow: 0 2px 12px rgba(13,110,110,0.05); }
+.ac-top { display: flex; gap: 14px; align-items: flex-start; }
+.ac-avatar { width: 50px; height: 50px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+.ac-info { flex: 1; }
+.ac-clinic { font-size: 14px; font-weight: 700; }
+.ac-doctor { font-size: 12px; color: var(--text-sub); margin-top: 3px; }
+.ac-status { padding: 5px 12px; border-radius: 50px; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+.status-confirmed { background: var(--p-light); color: var(--p-primary); }
+.status-done { background: var(--green-light); color: var(--green); }
+.status-cancelled { background: var(--red-light); color: var(--red); }
+.status-pending { background: var(--amber-light); color: var(--amber); }
+.ac-divider { height: 1px; background: var(--border); margin: 12px 0; }
+.ac-meta { display: flex; gap: 14px; flex-wrap: wrap; }
+.ac-meta-item { font-size: 12px; color: var(--text-sub); display: flex; align-items: center; gap: 4px; }
+.ac-actions { display: flex; gap: 10px; margin-top: 12px; }
+.ac-btn { flex: 1; padding: 11px; border-radius: 50px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: 'Cairo', sans-serif; border: none; transition: all 0.15s; }
+.ac-btn-cancel { background: var(--red-light); color: var(--red); }
+.ac-btn-detail { background: var(--p-light); color: var(--p-primary); }
+
+/* ── APPOINTMENT DETAIL ── */
+#screen-appt-detail { background: var(--bg); }
+.appt-detail-hero { background: linear-gradient(135deg, var(--p-primary), #0A8A8A); padding: 20px 20px 36px; }
+.adh-status-row { display: flex; justify-content: center; margin-top: 20px; }
+.adh-status-badge { background: rgba(255,255,255,0.2); border: 1.5px solid rgba(255,255,255,0.4); color: #fff; padding: 8px 24px; border-radius: 50px; font-size: 14px; font-weight: 700; }
+.adh-clinic-card { background: #fff; border-radius: 20px; margin: -20px 20px 0; padding: 20px; box-shadow: var(--shadow-lg); border: 1px solid rgba(13,110,110,0.08); display: flex; gap: 14px; align-items: center; }
+.adh-clinic-ava { width: 54px; height: 54px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 26px; flex-shrink: 0; }
+.adh-clinic-name { font-size: 16px; font-weight: 800; }
+.adh-clinic-spec { font-size: 13px; color: var(--text-sub); margin-top: 3px; }
+.detail-section { margin: 16px 20px 0; }
+.detail-card { background: #fff; border-radius: var(--radius); border: 1px solid rgba(13,110,110,0.08); padding: 18px; }
+.detail-card-title { font-size: 12px; font-weight: 700; color: var(--text-hint); margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.8px; }
+.detail-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(13,110,110,0.06); }
+.detail-row:last-child { border-bottom: none; }
+.detail-icon { width: 36px; height: 36px; border-radius: 10px; background: var(--p-light); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.detail-key { font-size: 12px; color: var(--text-sub); }
+.detail-val { font-size: 14px; font-weight: 700; margin-top: 1px; }
+.cancel-appt-btn { width: 100%; margin: 4px 0 28px; padding: 15px; background: var(--red-light); color: var(--red); border: none; border-radius: 50px; font-size: 15px; font-weight: 700; font-family: 'Cairo', sans-serif; cursor: pointer; }
+
+/* ── SPECIALTY PAGE ── */
+#screen-spec-page { background: var(--bg); }
+.spec-page-hero { background: linear-gradient(135deg, var(--p-primary), var(--p-accent)); padding: 20px 20px 52px; }
+.sph-back { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.sph-icon-big { font-size: 52px; display: block; text-align: center; margin-bottom: 8px; }
+.sph-name { font-size: 22px; font-weight: 800; color: #fff; text-align: center; }
+.sph-count { font-size: 13px; color: rgba(255,255,255,0.75); text-align: center; margin-top: 4px; }
+.spec-page-search {
+  background: #fff; border-radius: 50px; padding: 13px 18px;
+  display: flex; align-items: center; gap: 10px;
+  margin: -22px 20px 0; box-shadow: var(--shadow-lg);
+}
+.spec-page-search svg { color: var(--text-hint); flex-shrink: 0; }
+.spec-page-search input { flex: 1; border: none; outline: none; font-size: 14px; font-family: 'Cairo', sans-serif; color: var(--text); background: transparent; }
+.spec-page-search input::placeholder { color: var(--text-hint); }
+.spec-filters { display: flex; gap: 8px; padding: 18px 20px 8px; overflow-x: auto; scrollbar-width: none; }
+.spec-filters::-webkit-scrollbar { display: none; }
+.spec-filter-chip { padding: 7px 16px; border-radius: 50px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1.5px solid var(--border); background: #fff; color: var(--text-sub); white-space: nowrap; font-family: 'Cairo', sans-serif; transition: all 0.2s; }
+.spec-filter-chip.active { background: var(--p-primary); color: #fff; border-color: var(--p-primary); }
+.spec-sort-row { display: flex; align-items: center; justify-content: space-between; padding: 4px 20px 12px; }
+.spec-sort-label { font-size: 13px; color: var(--text-sub); }
+.spec-sort-btn { font-size: 12px; font-weight: 600; color: var(--p-primary); background: var(--p-light); border: none; padding: 6px 14px; border-radius: 50px; cursor: pointer; font-family: 'Cairo', sans-serif; }
+.spec-clinics-list { display: flex; flex-direction: column; gap: 14px; padding: 0 20px 24px; }
+
+/* ── SEARCH PAGE ── */
+#screen-search { background: var(--bg); }
+.search-page-header { background: #fff; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.search-page-bar {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--bg); border-radius: 50px; padding: 12px 18px;
+  border: 1.5px solid var(--border);
+}
+.search-page-bar svg { color: var(--text-hint); flex-shrink: 0; }
+.search-page-bar input { flex: 1; border: none; outline: none; font-size: 15px; font-family: 'Cairo', sans-serif; color: var(--text); background: transparent; }
+.search-page-bar input::placeholder { color: var(--text-hint); }
+.search-clear { color: var(--text-hint); font-size: 18px; cursor: pointer; flex-shrink: 0; }
+.search-tabs { display: flex; background: #fff; border-bottom: 1px solid var(--border); }
+.search-tab { flex: 1; padding: 12px 8px; text-align: center; font-size: 13px; font-weight: 600; cursor: pointer; border-bottom: 2.5px solid transparent; color: var(--text-sub); border-top: none; border-right: none; border-left: none; background: none; font-family: 'Cairo', sans-serif; }
+.search-tab.active { color: var(--p-primary); border-bottom-color: var(--p-primary); }
+.search-section-title { font-size: 14px; font-weight: 700; color: var(--text-sub); padding: 16px 20px 10px; }
+.search-specs-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; padding: 0 20px 16px; }
+.search-spec-item { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 8px; border-radius: 16px; background: #fff; border: 1.5px solid var(--border); cursor: pointer; transition: all 0.2s; }
+.search-spec-item:hover { border-color: var(--p-primary); background: var(--p-light); }
+.ssi-icon { font-size: 26px; }
+.ssi-label { font-size: 11px; font-weight: 600; color: var(--text-sub); text-align: center; }
+.search-recent-list { display: flex; flex-direction: column; gap: 0; padding: 0 20px; }
+.search-recent-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+.search-recent-item:last-child { border-bottom: none; }
+.sri-icon { width: 38px; height: 38px; border-radius: 12px; background: var(--p-light); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.sri-name { font-size: 14px; font-weight: 600; flex: 1; }
+.sri-spec { font-size: 12px; color: var(--text-sub); margin-top: 2px; }
+.sri-arrow { color: var(--text-hint); font-size: 16px; }
+
+/* ── PROFILE ── */
+#screen-profile { background: var(--bg); }
+.profile-hero { background: linear-gradient(135deg, var(--p-primary), #0A8A8A); padding: 36px 20px 60px; text-align: center; position: relative; }
+.profile-avatar-big { width: 84px; height: 84px; border-radius: 50%; background: rgba(255,255,255,0.2); border: 3px solid rgba(255,255,255,0.4); display: flex; align-items: center; justify-content: center; font-size: 38px; margin: 0 auto 14px; }
+.profile-name-big { font-size: 22px; font-weight: 800; color: #fff; }
+.profile-phone { font-size: 14px; color: rgba(255,255,255,0.72); margin-top: 4px; }
+.profile-edit-btn { background: rgba(255,255,255,0.18); border: 1.5px solid rgba(255,255,255,0.4); color: #fff; padding: 8px 22px; border-radius: 50px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'Cairo', sans-serif; margin-top: 14px; }
+.profile-stats-row { display: flex; background: #fff; border-radius: 18px; margin: -24px 20px 0; box-shadow: var(--shadow-lg); border: 1px solid rgba(13,110,110,0.08); overflow: hidden; }
+.profile-stat { flex: 1; text-align: center; padding: 16px 8px; }
+.profile-stat:not(:last-child) { border-left: 1px solid rgba(13,110,110,0.08); }
+.profile-stat-val { font-size: 20px; font-weight: 800; color: var(--p-primary); }
+.profile-stat-lab { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
+.profile-section { margin: 14px 20px 0; }
+.profile-group { background: #fff; border-radius: var(--radius); border: 1px solid rgba(13,110,110,0.08); overflow: hidden; margin-bottom: 14px; }
+.profile-item { display: flex; align-items: center; padding: 15px 16px; gap: 14px; border-bottom: 1px solid rgba(13,110,110,0.06); cursor: pointer; transition: background 0.15s; }
+.profile-item:last-child { border-bottom: none; }
+.profile-item:hover { background: var(--p-light); }
+.pi-icon { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.pi-label { font-size: 14px; font-weight: 600; flex: 1; }
+.pi-arrow { color: var(--text-hint); font-size: 18px; }
+.pi-val { font-size: 13px; color: var(--text-sub); }
+.pi-badge { background: var(--red); color: #fff; padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+.logout-btn { width: 100%; margin: 4px 0 28px; padding: 15px; background: var(--red-light); color: var(--red); border: none; border-radius: 50px; font-size: 15px; font-weight: 700; font-family: 'Cairo', sans-serif; cursor: pointer; }
+
+/* ── ALL SPECS PAGE ── */
+#screen-all-specs { background: var(--bg); }
+.specs-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; padding: 16px 20px; }
+.spec-grid-item { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 10px; border-radius: 18px; background: #fff; border: 1.5px solid var(--border); cursor: pointer; transition: all 0.2s; }
+.spec-grid-item:hover { border-color: var(--p-primary); background: var(--p-light); }
+.spec-grid-icon { font-size: 28px; }
+.spec-grid-label { font-size: 12px; font-weight: 700; color: var(--text-sub); text-align: center; }
+
+/* ── CLINIC SCREENS ── */
+#screen-clinic-dash, #screen-clinic-schedule, #screen-clinic-settings, #screen-clinic-patient, #screen-clinic-patients { background: var(--bg); }
+.cl-dash-header { background: linear-gradient(135deg, var(--c-primary), #2A52B0); padding: 24px 20px 22px; }
+.cdh-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.cdh-clinic { font-size: 18px; font-weight: 800; color: #fff; }
+.cdh-date { font-size: 13px; color: rgba(255,255,255,0.72); margin-top: 3px; }
+.cdh-notif { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.15); border: 1.5px solid rgba(255,255,255,0.25); display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; }
+.cl-stats-row { display: flex; gap: 10px; padding: 14px 16px; margin-top: -8px; }
+.cl-stat-card { flex: 1; background: #fff; border-radius: 14px; padding: 14px 10px; text-align: center; border: 1px solid rgba(30,58,138,0.08); box-shadow: 0 2px 8px rgba(30,58,138,0.06); }
+.cl-stat-num { font-size: 26px; font-weight: 800; }
+.cl-stat-label { font-size: 11px; color: var(--text-sub); margin-top: 3px; }
+.cl-progress-section { padding: 0 16px; }
+.cl-progress-card { background: #fff; border-radius: 14px; padding: 16px; border: 1px solid rgba(30,58,138,0.08); }
+.cl-prog-row { display: flex; justify-content: space-between; margin-bottom: 10px; }
+.cl-prog-title { font-size: 13px; font-weight: 700; }
+.cl-prog-val { font-size: 13px; font-weight: 700; color: var(--c-primary); }
+.cl-prog-bar { height: 8px; background: var(--c-light); border-radius: 4px; overflow: hidden; }
+.cl-prog-fill { height: 100%; background: var(--c-primary); border-radius: 4px; }
+.cl-section-row { display: flex; justify-content: space-between; align-items: center; padding: 16px 16px 10px; }
+.cl-section-title { font-size: 15px; font-weight: 700; }
+.cl-section-link { font-size: 13px; font-weight: 600; color: var(--c-primary); cursor: pointer; }
+.cl-appt-list { display: flex; flex-direction: column; gap: 10px; padding: 0 16px 16px; }
+.cl-appt-item { background: #fff; border-radius: 14px; border: 1px solid rgba(30,58,138,0.08); padding: 14px; display: flex; align-items: center; gap: 12px; transition: all 0.18s; }
+.cl-appt-item:hover { transform: translateY(-1px); box-shadow: 0 4px 18px rgba(30,58,138,0.1); }
+.cl-time-badge { background: var(--c-light); color: var(--c-primary); padding: 10px 12px; border-radius: 12px; font-size: 15px; font-weight: 800; text-align: center; min-width: 60px; flex-shrink: 0; line-height: 1.2; }
+.cl-appt-info { flex: 1; }
+.cl-appt-name { font-size: 14px; font-weight: 700; }
+.cl-appt-doctor { font-size: 12px; color: var(--text-sub); margin-top: 2px; }
+.cl-actions { display: flex; gap: 6px; }
+.cl-action-btn { width: 34px; height: 34px; border-radius: 50%; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; transition: all 0.15s; }
+.cl-done-btn { background: var(--green-light); color: var(--green); }
+.cl-cancel-btn { background: var(--red-light); color: var(--red); }
+
+/* CLINIC SCHEDULE */
+.cl-sch-header { background: linear-gradient(135deg, var(--c-primary), #2A52B0); padding: 20px 20px 22px; }
+.cl-sch-title { font-size: 20px; font-weight: 800; color: #fff; }
+.cl-sch-sub { font-size: 13px; color: rgba(255,255,255,0.72); margin-top: 3px; }
+.day-selector { display: flex; gap: 10px; padding: 0 16px 8px; overflow-x: auto; scrollbar-width: none; }
+.day-selector::-webkit-scrollbar { display: none; }
+.day-chip { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 14px; border-radius: 16px; background: #fff; border: 1.5px solid var(--border); cursor: pointer; flex-shrink: 0; min-width: 64px; transition: all 0.2s; }
+.day-chip.active { background: var(--c-primary); border-color: var(--c-primary); }
+.day-chip.active .day-name, .day-chip.active .day-num { color: #fff; }
+.day-name { font-size: 11px; font-weight: 600; color: var(--text-sub); }
+.day-num { font-size: 20px; font-weight: 800; color: var(--text); }
+.appt-count-pill { background: var(--c-light); color: var(--c-primary); font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; }
+.day-chip.active .appt-count-pill { background: rgba(255,255,255,0.2); color: #fff; }
+.cl-schedule-list { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; }
+.cl-sch-item { background: #fff; border-radius: 14px; border: 1px solid rgba(30,58,138,0.08); padding: 14px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: all 0.2s; }
+.cl-sch-item:hover { box-shadow: 0 4px 16px rgba(30,58,138,0.1); }
+.cl-sch-time { font-size: 15px; font-weight: 800; color: var(--c-primary); text-align: center; min-width: 46px; flex-shrink: 0; }
+.cl-sch-info { flex: 1; }
+.cl-sch-patient { font-size: 14px; font-weight: 700; }
+.cl-sch-doctor { font-size: 12px; color: var(--text-sub); margin-top: 2px; }
+.cl-sch-status { padding: 5px 12px; border-radius: 50px; font-size: 11px; font-weight: 700; }
+.sch-done { background: var(--green-light); color: var(--green); }
+.sch-confirmed { background: var(--c-light); color: var(--c-primary); }
+.sch-pending { background: var(--amber-light); color: var(--amber); }
+.sch-cancelled { background: var(--red-light); color: var(--red); }
+.sch-waiting { background: #F3F0FF; color: #7C3AED; }
+
+/* CLINIC PATIENT DETAIL */
+.cp-hero { background: linear-gradient(135deg, var(--c-primary), #2A52B0); padding: 20px 20px 36px; }
+.cp-hero-back { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+.cp-back-btn { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.2); border: none; color: #fff; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.cp-status-row { display: flex; justify-content: center; }
+.cp-patient-card { background: #fff; border-radius: 20px; margin: -20px 20px 0; padding: 20px; box-shadow: 0 8px 32px rgba(30,58,138,0.12); display: flex; gap: 14px; align-items: center; }
+.cp-patient-ava { width: 54px; height: 54px; border-radius: 50%; background: var(--c-light); display: flex; align-items: center; justify-content: center; font-size: 26px; }
+.cp-patient-name { font-size: 17px; font-weight: 800; }
+.cp-patient-phone { font-size: 13px; color: var(--text-sub); margin-top: 3px; }
+.cp-section { margin: 16px 20px 0; }
+.cp-detail-card { background: #fff; border-radius: var(--radius); border: 1px solid rgba(30,58,138,0.08); padding: 18px; }
+.cp-detail-title { font-size: 12px; font-weight: 700; color: var(--text-hint); margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.8px; }
+.cp-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(30,58,138,0.06); }
+.cp-row:last-child { border-bottom: none; }
+.cp-icon { width: 36px; height: 36px; border-radius: 10px; background: var(--c-light); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.cp-key { font-size: 12px; color: var(--text-sub); }
+.cp-val { font-size: 14px; font-weight: 700; margin-top: 1px; }
+
+/* STATUS DISPLAY — read-only badge in patient detail */
+.cp-status-display {
+  display: flex; align-items: center; gap: 12px;
+  background: #fff; border-radius: 16px;
+  border: 1px solid rgba(30,58,138,0.08);
+  padding: 16px 18px; margin: 16px 20px 0;
+}
+.cp-status-icon { font-size: 28px; flex-shrink: 0; }
+.cp-status-text-group { flex: 1; }
+.cp-status-eyebrow { font-size: 11px; font-weight: 700; color: var(--text-hint); text-transform: uppercase; letter-spacing: 0.8px; }
+.cp-status-text { font-size: 16px; font-weight: 800; margin-top: 3px; }
+
+/* Patients list */
+#screen-clinic-patients { background: var(--bg); }
+.patients-header { background: linear-gradient(135deg, var(--c-primary), #2A52B0); padding: 22px 20px; }
+.patients-header-title { font-size: 20px; font-weight: 800; color: #fff; }
+.patients-header-sub { font-size: 13px; color: rgba(255,255,255,0.65); margin-top: 3px; }
+.patients-search-wrap { background: rgba(255,255,255,0.15); border-radius: 50px; padding: 11px 16px; display: flex; align-items: center; gap: 10px; margin-top: 14px; border: 1px solid rgba(255,255,255,0.2); }
+.patients-search-wrap input { flex: 1; background: transparent; border: none; outline: none; font-size: 14px; font-family: 'Cairo', sans-serif; color: #fff; }
+.patients-search-wrap input::placeholder { color: rgba(255,255,255,0.55); }
+.patients-filter-tabs { display: flex; border-bottom: 1px solid rgba(30,58,138,0.1); background: #fff; }
+.patients-tab { flex: 1; padding: 12px 0; text-align: center; font-size: 13px; font-weight: 700; cursor: pointer; color: var(--text-sub); font-family: 'Cairo', sans-serif; border: none; background: none; border-bottom: 2.5px solid transparent; margin-bottom: -1px; transition: all 0.2s; }
+.patients-tab.active { color: var(--c-primary); border-bottom-color: var(--c-primary); }
+.patients-list { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+.patient-list-item { background: #fff; border-radius: 16px; border: 1px solid rgba(30,58,138,0.08); padding: 14px 16px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: all 0.18s; box-shadow: 0 2px 10px rgba(30,58,138,0.05); }
+.patient-list-item:hover { transform: translateY(-1px); box-shadow: 0 4px 18px rgba(30,58,138,0.1); }
+.pli-avatar { width: 46px; height: 46px; border-radius: 50%; background: var(--c-light); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+.pli-info { flex: 1; }
+.pli-name { font-size: 14px; font-weight: 700; }
+.pli-meta { font-size: 12px; color: var(--text-sub); margin-top: 3px; }
+.pli-status { padding: 4px 12px; border-radius: 50px; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+
+/* Edit profile */
+#screen-edit-profile { background: var(--bg); }
+.edit-profile-header { background: linear-gradient(135deg, var(--p-primary), #0A8A8A); padding: 20px 20px 26px; }
+.edit-section { margin: 16px 20px 0; }
+.edit-card { background: #fff; border-radius: var(--radius); border: 1px solid rgba(13,110,110,0.08); overflow: hidden; }
+.edit-card-title { font-size: 12px; font-weight: 700; color: var(--text-hint); text-transform: uppercase; letter-spacing: 0.8px; padding: 14px 16px 4px; }
+.edit-field { padding: 12px 16px; border-bottom: 1px solid rgba(13,110,110,0.06); }
+.edit-field:last-child { border-bottom: none; }
+.edit-field-label { font-size: 12px; font-weight: 600; color: var(--text-sub); margin-bottom: 6px; }
+.edit-field-input { width: 100%; padding: 11px 14px; border-radius: 10px; border: 1.5px solid var(--border); font-size: 15px; font-family: 'Cairo', sans-serif; color: var(--text); background: var(--bg); outline: none; transition: border-color 0.2s; }
+.edit-field-input:focus { border-color: var(--p-primary); }
+.edit-field-select { width: 100%; padding: 11px 14px; border-radius: 10px; border: 1.5px solid var(--border); font-size: 15px; font-family: 'Cairo', sans-serif; color: var(--text); background: var(--bg); outline: none; }
+.edit-save-btn { width: calc(100% - 40px); margin: 20px 20px 32px; padding: 16px; border-radius: 50px; background: var(--p-primary); color: #fff; border: none; font-size: 16px; font-weight: 700; font-family: 'Cairo', sans-serif; cursor: pointer; display: block; transition: opacity 0.15s; }
+.edit-save-btn:active { opacity: 0.88; }
+.cp-actions-row { display: flex; gap: 10px; margin-top: 0; padding: 0 20px 28px; flex-wrap: wrap; }
+.cp-action-btn {
+  flex: 1; padding: 14px 10px; border-radius: 50px; border: none;
+  font-size: 13px; font-weight: 700; font-family: 'Cairo', sans-serif;
+  cursor: pointer; transition: all 0.18s; display: flex;
+  align-items: center; justify-content: center; gap: 6px; min-width: 100px;
+}
+.cp-action-btn:active { transform: scale(0.97); opacity: 0.88; }
+.cp-btn-accept  { background: var(--c-primary); color: #fff; }
+.cp-btn-reject  { background: var(--red-light);  color: var(--red); }
+.cp-btn-done    { background: var(--green);       color: #fff; }
+.cp-btn-arrive  { background: #7C3AED;            color: #fff; }
+.cp-btn-remind  { background: var(--amber-light); color: var(--amber); }
+.cp-btn-reschedule { background: var(--c-light);  color: var(--c-primary); }
+.cp-btn-refund  { background: var(--red-light);   color: var(--red); }
+.cp-btn-note    { background: var(--bg); color: var(--text-sub); border: 1.5px solid var(--border); }
+
+/* action divider label */
+.cp-actions-label {
+  font-size: 12px; font-weight: 700; color: var(--text-hint);
+  text-transform: uppercase; letter-spacing: 0.8px;
+  padding: 16px 20px 8px; display: block;
+}
+
+/* status hero pill colors per state */
+.status-pill-confirmed { background: rgba(59,130,246,0.25); border-color: rgba(59,130,246,0.4); }
+.status-pill-pending   { background: rgba(217,119,6,0.22);  border-color: rgba(217,119,6,0.4); }
+.status-pill-done      { background: rgba(22,163,74,0.22);  border-color: rgba(22,163,74,0.4); }
+.status-pill-cancelled { background: rgba(220,38,38,0.22);  border-color: rgba(220,38,38,0.4); }
+.status-pill-waiting   { background: rgba(124,58,237,0.22); border-color: rgba(124,58,237,0.4); }
+
+.cp-note-area { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1.5px solid rgba(30,58,138,0.12); font-family: 'Cairo', sans-serif; font-size: 14px; color: var(--text); background: var(--bg); resize: none; outline: none; height: 80px; }
+.cp-save-btn { width: 100%; padding: 14px; border-radius: 50px; background: var(--c-primary); color: #fff; border: none; font-size: 15px; font-weight: 700; font-family: 'Cairo', sans-serif; cursor: pointer; margin-top: 10px; }
+
+/* CLINIC SETTINGS */
+#screen-clinic-settings { background: var(--bg); }
+.cl-settings-header { background: linear-gradient(135deg, var(--c-primary), #2A52B0); padding: 20px 20px 22px; }
+.cl-settings-header-title { font-size: 20px; font-weight: 800; color: #fff; }
+.cl-settings-header-sub { font-size: 13px; color: rgba(255,255,255,0.72); margin-top: 3px; }
+.cl-profile-row { display: flex; gap: 14px; align-items: center; background: #fff; border-radius: var(--radius); margin: -18px 16px 0; padding: 18px; border: 1px solid rgba(30,58,138,0.08); box-shadow: 0 8px 24px rgba(30,58,138,0.1); }
+.cl-profile-avatar { width: 60px; height: 60px; border-radius: 18px; background: linear-gradient(135deg, var(--c-primary), var(--c-accent)); display: flex; align-items: center; justify-content: center; font-size: 28px; flex-shrink: 0; }
+.cl-profile-name { font-size: 16px; font-weight: 800; }
+.cl-profile-spec { font-size: 13px; color: var(--text-sub); margin-top: 3px; }
+.cl-edit-btn { margin-right: auto; padding: 8px 18px; border-radius: 50px; background: var(--c-light); color: var(--c-primary); border: none; font-size: 13px; font-weight: 700; font-family: 'Cairo', sans-serif; cursor: pointer; }
+.settings-section { margin: 14px 16px 0; }
+.settings-section-title { font-size: 11px; font-weight: 700; color: var(--text-hint); text-transform: uppercase; letter-spacing: 0.8px; padding: 0 4px 10px; }
+.settings-group { background: #fff; border-radius: var(--radius); border: 1px solid rgba(30,58,138,0.08); overflow: hidden; }
+.settings-item { display: flex; align-items: center; padding: 15px 16px; gap: 14px; cursor: pointer; border-bottom: 1px solid rgba(30,58,138,0.06); transition: background 0.15s; }
+.settings-item:last-child { border-bottom: none; }
+.settings-item:hover { background: var(--c-light); }
+.si-icon { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.si-info { flex: 1; }
+.si-label { font-size: 14px; font-weight: 600; }
+.si-sub { font-size: 12px; color: var(--text-sub); margin-top: 2px; }
+.si-arrow { color: var(--text-hint); font-size: 18px; }
+.si-toggle { width: 46px; height: 26px; border-radius: 13px; background: var(--c-primary); position: relative; cursor: pointer; }
+.si-toggle::after { content: ''; position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; }
+.sub-badge { background: var(--amber-light); color: var(--amber); padding: 4px 12px; border-radius: 50px; font-size: 11px; font-weight: 800; }
+</style>
+</head>
+<body>
+
+<div class="mode-switcher">
+  <button class="mode-btn patient-active" onclick="setMode('patient')">🙋 المريض</button>
+  <button class="mode-btn" onclick="setMode('clinic')">🏥 العيادة</button>
+</div>
+
+<div class="screen-nav" id="patient-nav">
+  <button class="snav-btn patient-active" onclick="showScreen('splash')">البداية</button>
+  <button class="snav-btn" onclick="showScreen('usertype')">نوع</button>
+  <button class="snav-btn" onclick="showScreen('login')">دخول</button>
+  <button class="snav-btn" onclick="showScreen('patient-home')">الرئيسية</button>
+  <button class="snav-btn" onclick="showScreen('spec-page')">التخصص</button>
+  <button class="snav-btn" onclick="showScreen('clinic-detail')">العيادة</button>
+  <button class="snav-btn" onclick="showScreen('booking')">حجز</button>
+  <button class="snav-btn" onclick="showScreen('success')">تأكيد</button>
+  <button class="snav-btn" onclick="showScreen('my-appts')">مواعيدي</button>
+  <button class="snav-btn" onclick="showScreen('appt-detail')">تفاصيل</button>
+  <button class="snav-btn" onclick="showScreen('search')">بحث</button>
+  <button class="snav-btn" onclick="showScreen('profile')">حسابي</button>
+  <button class="snav-btn" onclick="showScreen('edit-profile')">تعديل الملف</button>
+</div>
+
+<div class="screen-nav" id="clinic-nav" style="display:none;">
+  <button class="snav-btn" onclick="showScreen('usertype')">نوع</button>
+  <button class="snav-btn" onclick="showScreen('clinic-login')">دخول</button>
+  <button class="snav-btn clinic-active" onclick="showScreen('clinic-dash')">الرئيسية</button>
+  <button class="snav-btn" onclick="showScreen('clinic-schedule')">الجدول</button>
+  <button class="snav-btn" onclick="showScreen('clinic-patients')">المرضى</button>
+  <button class="snav-btn" onclick="showScreen('clinic-patient')">تفاصيل مريض</button>
+  <button class="snav-btn" onclick="showScreen('clinic-settings')">الإعدادات</button>
+</div>
+
+<div class="app-wrap" id="app">
+
+<!-- ① SPLASH -->
+<div class="screen active" id="screen-splash" style="background:linear-gradient(145deg,#0D6E6E,#0A9494 55%,#13C4A3);align-items:center;justify-content:center;text-align:center;padding:48px 28px;position:relative;overflow:hidden;">
+  <div style="position:absolute;top:-80px;left:-80px;width:280px;height:280px;border-radius:50%;background:rgba(255,255,255,0.05);"></div>
+  <div style="position:absolute;bottom:-60px;right:-60px;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,0.04);"></div>
+  <div class="splash-logo-wrap">
+    <svg viewBox="0 0 52 52" fill="none"><rect x="22" y="6" width="8" height="40" rx="4" fill="white"/><rect x="6" y="22" width="40" height="8" rx="4" fill="white"/></svg>
+  </div>
+  <div class="splash-title">مواعيدي</div>
+  <div class="splash-sub">حجز المواعيد الطبية في الكويت<br>بكل سهولة وأمان</div>
+  <div class="splash-pills">
+    <div class="splash-pill">⚡ حجز فوري</div>
+    <div class="splash-pill">💳 دفع آمن</div>
+    <div class="splash-pill">🔔 تذكيرات</div>
+  </div>
+  <button class="splash-cta" onclick="showScreen('usertype')">ابدأ الآن</button>
+  <div style="font-size:12px;color:rgba(255,255,255,0.45);margin-top:20px;position:relative;z-index:1;">الكويت • Kuwait</div>
+</div>
+
+<!-- ② USER TYPE -->
+<div class="screen" id="screen-usertype">
+  <div class="usertype-body">
+    <div class="ut-logo">+</div>
+    <div class="ut-heading">مرحباً بك في مواعيدي</div>
+    <div class="ut-sub">حدد نوع حسابك للمتابعة</div>
+    <div class="type-card patient-card" onclick="showScreen('login')">
+      <div class="type-icon patient">🙋</div>
+      <div class="type-info"><h3>مريض</h3><p>احجز مواعيد، اختر الطبيب، وتابع صحتك</p></div>
+      <div class="type-arrow p">›</div>
+    </div>
+    <div class="type-card clinic-card" onclick="showScreen('clinic-login')">
+      <div class="type-icon clinic">🏥</div>
+      <div class="type-info"><h3>عيادة / طبيب</h3><p>أدر المواعيد والمرضى بكفاءة عالية</p></div>
+      <div class="type-arrow c">›</div>
+    </div>
+  </div>
+</div>
+
+<!-- ③ PATIENT LOGIN -->
+<div class="screen" id="screen-login">
+  <div class="login-header-bar">
+    <button class="back-btn p-style" onclick="showScreen('usertype')">‹</button>
+    <div class="lhb-info"><h2>تسجيل الدخول</h2><p>أدخل رقم جوالك للمتابعة</p></div>
+  </div>
+  <div class="login-body">
+    <div id="pat-step1">
+      <div class="field-group">
+        <div class="field-label">رقم الجوال</div>
+        <div class="phone-wrap">
+          <select class="country-code"><option>🇰🇼 +965</option></select>
+          <input class="field-input" type="tel" placeholder="9XXXXXXX" style="flex:1;">
+        </div>
+      </div>
+      <button class="primary-btn p-btn" style="margin-top:24px;" onclick="document.getElementById('pat-step1').style.display='none';document.getElementById('pat-step2').style.display='flex';">إرسال رمز التحقق</button>
+    </div>
+    <div id="pat-step2" style="display:none;flex-direction:column;gap:16px;">
+      <div class="field-group">
+        <div class="field-label">رمز التحقق</div>
+        <div class="otp-wrap">
+          <input class="otp-cell" maxlength="1" type="text">
+          <input class="otp-cell" maxlength="1" type="text">
+          <input class="otp-cell" maxlength="1" type="text">
+          <input class="otp-cell" maxlength="1" type="text">
+        </div>
+      </div>
+      <button class="primary-btn p-btn" onclick="showScreen('patient-home')">تأكيد ودخول</button>
+      <div class="resend-hint">لم تستلم الرمز؟ <span>إعادة الإرسال</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ④ PATIENT HOME -->
+<div class="screen" id="screen-patient-home">
+  <div class="scroll-content">
+    <div class="pat-home-header">
+      <div class="phh-top">
+        <div><div class="phh-greeting">صباح الخير،</div><div class="phh-name">أحمد الكندري 👋</div></div>
+        <div class="phh-notif">🔔</div>
+      </div>
+      <div class="phh-search" onclick="showScreen('search')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input placeholder="ابحث عن عيادة أو تخصص..." readonly style="cursor:pointer;">
+      </div>
+    </div>
+    <div class="pat-content">
+      <!-- Upcoming banner -->
+      <div style="margin:18px 20px 0;background:linear-gradient(135deg,#0D6E6E,#13C4A3);border-radius:18px;padding:16px;display:flex;align-items:center;gap:12px;">
+        <div style="font-size:38px;">📅</div>
+        <div style="flex:1;">
+          <div style="font-size:12px;color:rgba(255,255,255,0.75);">موعدك القادم</div>
+          <div style="font-size:15px;font-weight:700;color:#fff;margin-top:2px;">د. سالم العتيبي — الغد</div>
+          <div style="font-size:12px;color:rgba(255,255,255,0.75);margin-top:2px;">10:00 ص • عيادة الشفاء</div>
+        </div>
+        <div onclick="showScreen('appt-detail')" style="background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.35);color:#fff;padding:8px 14px;border-radius:50px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;">تفاصيل</div>
+      </div>
+      <div class="section-row"><div class="section-title">التخصصات</div><div class="section-more" onclick="showScreen('all-specs')">عرض الكل</div></div>
+      <div class="specs-scroll">
+        <div class="spec-chip active" onclick="selectSpec(this,'أسنان')"><div class="spec-icon">🦷</div><div class="spec-label">أسنان</div></div>
+        <div class="spec-chip" onclick="selectSpec(this,'عيون')"><div class="spec-icon">👁️</div><div class="spec-label">عيون</div></div>
+        <div class="spec-chip" onclick="selectSpec(this,'قلب')"><div class="spec-icon">🫀</div><div class="spec-label">قلب</div></div>
+        <div class="spec-chip" onclick="selectSpec(this,'عظام')"><div class="spec-icon">🦴</div><div class="spec-label">عظام</div></div>
+        <div class="spec-chip" onclick="selectSpec(this,'أعصاب')"><div class="spec-icon">🧠</div><div class="spec-label">أعصاب</div></div>
+        <div class="spec-chip" onclick="selectSpec(this,'أطفال')"><div class="spec-icon">👶</div><div class="spec-label">أطفال</div></div>
+        <div class="spec-chip" onclick="selectSpec(this,'عام')"><div class="spec-icon">🩺</div><div class="spec-label">عام</div></div>
+      </div>
+      <div class="section-row"><div class="section-title">عيادات قريبة</div><div class="section-more">عرض الكل</div></div>
+      <div class="clinics-list">
+        <div class="clinic-card" onclick="showScreen('clinic-detail')">
+          <div class="cc-top"><div class="cc-avatar" style="background:#E6F7F5;">🏥</div><div class="cc-info"><div class="cc-name">عيادة الشفاء التخصصية</div><div class="cc-spec">أسنان • السالمية</div></div><div class="cc-rating">⭐ 4.8</div></div>
+          <div class="cc-meta"><div class="cc-badge">📍 1.2 كم</div><div class="cc-badge">⏱ 15 د</div><div class="cc-avail">متاح اليوم</div></div>
+        </div>
+        <div class="clinic-card" onclick="showScreen('clinic-detail')">
+          <div class="cc-top"><div class="cc-avatar" style="background:#EFF6FF;">🫀</div><div class="cc-info"><div class="cc-name">مركز الخليج للقلب</div><div class="cc-spec">قلب وأوعية • حولي</div></div><div class="cc-rating">⭐ 4.9</div></div>
+          <div class="cc-meta"><div class="cc-badge">📍 3.5 كم</div><div class="cc-badge">⏱ 30 د</div><div class="cc-avail">متاح اليوم</div></div>
+        </div>
+        <div class="clinic-card" onclick="showScreen('clinic-detail')">
+          <div class="cc-top"><div class="cc-avatar" style="background:#FEF2F2;">👁️</div><div class="cc-info"><div class="cc-name">عيادة النور للعيون</div><div class="cc-spec">عيون • الجابرية</div></div><div class="cc-rating">⭐ 4.7</div></div>
+          <div class="cc-meta"><div class="cc-badge">📍 5.1 كم</div><div class="cc-badge">⏱ 45 د</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pat-bottom-bar">
+    <button class="pbb-item active"><div class="pbb-icon">🏠</div><div class="pbb-label">الرئيسية</div></button>
+    <button class="pbb-item" onclick="showScreen('my-appts')"><div class="pbb-icon">📅</div><div class="pbb-label">مواعيدي</div></button>
+    <button class="pbb-item" onclick="showScreen('search')"><div class="pbb-icon">🔍</div><div class="pbb-label">بحث</div></button>
+    <button class="pbb-item" onclick="showScreen('profile')"><div class="pbb-icon">👤</div><div class="pbb-label">حسابي</div></button>
+  </div>
+</div>
+
+<!-- ⑤ SPECIALTY PAGE (NEW) -->
+<div class="screen" id="screen-spec-page">
+  <div class="scroll-content">
+    <div class="spec-page-hero">
+      <div class="sph-back">
+        <button class="cd-back-btn" onclick="showScreen('patient-home')">‹</button>
+        <span style="color:rgba(255,255,255,0.8);font-size:14px;">التخصصات</span>
+      </div>
+      <div class="sph-icon-big" id="spec-hero-icon">🦷</div>
+      <div class="sph-name" id="spec-hero-name">أسنان</div>
+      <div class="sph-count" id="spec-hero-count">14 عيادة متاحة في الكويت</div>
+    </div>
+    <div class="spec-page-search">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input placeholder="ابحث في هذا التخصص...">
+    </div>
+    <div class="spec-filters">
+      <div class="spec-filter-chip active" onclick="filterSpec(this)">الكل</div>
+      <div class="spec-filter-chip" onclick="filterSpec(this)">الأقرب</div>
+      <div class="spec-filter-chip" onclick="filterSpec(this)">الأعلى تقييماً</div>
+      <div class="spec-filter-chip" onclick="filterSpec(this)">متاح اليوم</div>
+      <div class="spec-filter-chip" onclick="filterSpec(this)">بنات فقط</div>
+    </div>
+    <div class="spec-sort-row">
+      <div class="spec-sort-label">14 نتيجة</div>
+      <button class="spec-sort-btn">↕ ترتيب</button>
+    </div>
+    <div class="spec-clinics-list">
+      <div class="clinic-card" onclick="showScreen('clinic-detail')">
+        <div class="cc-top"><div class="cc-avatar" style="background:#E6F7F5;">🏥</div><div class="cc-info"><div class="cc-name">عيادة الشفاء التخصصية</div><div class="cc-spec">أسنان تجميلية، تقويم، جراحة فم</div></div><div class="cc-rating">⭐ 4.8</div></div>
+        <div class="cc-meta"><div class="cc-badge">📍 1.2 كم</div><div class="cc-badge">⏱ 15 د</div><div class="cc-badge">👨‍⚕️ 3 أطباء</div><div class="cc-avail">متاح اليوم</div></div>
+      </div>
+      <div class="clinic-card" onclick="showScreen('clinic-detail')">
+        <div class="cc-top"><div class="cc-avatar" style="background:#F0FDF4;">🦷</div><div class="cc-info"><div class="cc-name">مركز الأسنان التخصصي</div><div class="cc-spec">زراعة أسنان، ابتسامة هوليوود</div></div><div class="cc-rating">⭐ 4.9</div></div>
+        <div class="cc-meta"><div class="cc-badge">📍 2.8 كم</div><div class="cc-badge">⏱ 25 د</div><div class="cc-badge">👨‍⚕️ 5 أطباء</div><div class="cc-avail">متاح اليوم</div></div>
+      </div>
+      <div class="clinic-card" onclick="showScreen('clinic-detail')">
+        <div class="cc-top"><div class="cc-avatar" style="background:#FFFBEB;">😁</div><div class="cc-info"><div class="cc-name">عيادة الإبتسامة الكويت</div><div class="cc-spec">تبييض، تقويم شفاف</div></div><div class="cc-rating">⭐ 4.6</div></div>
+        <div class="cc-meta"><div class="cc-badge">📍 4.1 كم</div><div class="cc-badge">⏱ 35 د</div><div class="cc-badge">👩‍⚕️ للسيدات</div></div>
+      </div>
+      <div class="clinic-card" onclick="showScreen('clinic-detail')">
+        <div class="cc-top"><div class="cc-avatar" style="background:#EFF6FF;">🏥</div><div class="cc-info"><div class="cc-name">مجمع الكويت للأسنان</div><div class="cc-spec">تخصصات متعددة</div></div><div class="cc-rating">⭐ 4.7</div></div>
+        <div class="cc-meta"><div class="cc-badge">📍 6.3 كم</div><div class="cc-badge">⏱ 50 د</div><div class="cc-badge">👨‍⚕️ 8 أطباء</div><div class="cc-avail">متاح اليوم</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="pat-bottom-bar">
+    <button class="pbb-item" onclick="showScreen('patient-home')"><div class="pbb-icon">🏠</div><div class="pbb-label">الرئيسية</div></button>
+    <button class="pbb-item" onclick="showScreen('my-appts')"><div class="pbb-icon">📅</div><div class="pbb-label">مواعيدي</div></button>
+    <button class="pbb-item" onclick="showScreen('search')"><div class="pbb-icon">🔍</div><div class="pbb-label">بحث</div></button>
+    <button class="pbb-item" onclick="showScreen('profile')"><div class="pbb-icon">👤</div><div class="pbb-label">حسابي</div></button>
+  </div>
+</div>
+
+<!-- ⑥ CLINIC DETAIL -->
+<div class="screen" id="screen-clinic-detail">
+  <div class="scroll-content">
+    <div class="cd-hero">
+      <div class="cd-hero-back">
+        <button class="cd-back-btn" onclick="showScreen('patient-home')">‹</button>
+        <span style="color:rgba(255,255,255,0.75);font-size:14px;">العيادات</span>
+        <div style="margin-right:auto;font-size:20px;cursor:pointer;">♡</div>
+      </div>
+      <div class="cd-hero-body">
+        <div class="cd-avatar">🏥</div>
+        <div class="cd-hero-info">
+          <h2>عيادة الشفاء التخصصية</h2>
+          <p>أسنان • السالمية، الكويت</p>
+          <div class="cd-stars">⭐ 4.8 (128 تقييم)</div>
+        </div>
+      </div>
+    </div>
+    <div class="cd-stats">
+      <div class="cd-stat"><div class="cd-stat-val">3</div><div class="cd-stat-lab">أطباء</div></div>
+      <div class="cd-stat"><div class="cd-stat-val">128</div><div class="cd-stat-lab">مريض</div></div>
+      <div class="cd-stat"><div class="cd-stat-val">8</div><div class="cd-stat-lab">سنوات</div></div>
+    </div>
+    <div class="section-row" style="margin-top:18px;"><div class="section-title">اختر الطبيب</div></div>
+    <!-- Patient view: select doctor only — name + specialty, no admin details -->
+    <div class="doctors-row">
+      <div class="doc-chip active" onclick="selectDoc(this)" title="اختر هذا الطبيب للحجز">
+        <div class="doc-avatar">👨‍⚕️</div>
+        <div class="doc-name">د. سالم العتيبي</div>
+        <div class="doc-spec">أسنان تجميلية</div>
+        <div style="font-size:10px;background:var(--p-light);color:var(--p-primary);padding:2px 8px;border-radius:20px;font-weight:700;margin-top:2px;">متاح</div>
+      </div>
+      <div class="doc-chip" onclick="selectDoc(this)" title="اختر هذا الطبيب للحجز">
+        <div class="doc-avatar">👩‍⚕️</div>
+        <div class="doc-name">د. نورة المطيري</div>
+        <div class="doc-spec">تقويم</div>
+        <div style="font-size:10px;background:var(--p-light);color:var(--p-primary);padding:2px 8px;border-radius:20px;font-weight:700;margin-top:2px;">متاح</div>
+      </div>
+      <div class="doc-chip" onclick="selectDoc(this)" title="اختر هذا الطبيب للحجز">
+        <div class="doc-avatar">👨‍⚕️</div>
+        <div class="doc-name">د. فهد الرشيدي</div>
+        <div class="doc-spec">جراحة فم</div>
+        <div style="font-size:10px;background:var(--amber-light);color:var(--amber);padding:2px 8px;border-radius:20px;font-weight:700;margin-top:2px;">مشغول</div>
+      </div>
+    </div>
+    <div class="section-row" style="margin-top:8px;"><div class="section-title">الأوقات المتاحة — الأحد 6 أبريل</div></div>
+    <div class="times-grid">
+      <div class="time-slot taken">9:00 ص</div>
+      <div class="time-slot" onclick="selectTime(this)">9:30 ص</div>
+      <div class="time-slot active" onclick="selectTime(this)">10:00 ص</div>
+      <div class="time-slot" onclick="selectTime(this)">10:30 ص</div>
+      <div class="time-slot taken">11:00 ص</div>
+      <div class="time-slot" onclick="selectTime(this)">11:30 ص</div>
+      <div class="time-slot" onclick="selectTime(this)">12:00 م</div>
+      <div class="time-slot taken">4:00 م</div>
+      <div class="time-slot" onclick="selectTime(this)">4:30 م</div>
+    </div>
+    <div class="book-action-wrap"><button class="primary-btn p-btn" onclick="showScreen('booking')">تأكيد الاختيار وتابع</button></div>
+  </div>
+</div>
+
+<!-- ⑦ BOOKING -->
+<div class="screen" id="screen-booking">
+  <div class="screen-header">
+    <button class="back-btn p-style" onclick="showScreen('clinic-detail')">‹</button>
+    <div><div class="sh-title">تأكيد الحجز</div><div class="sh-sub">مراجعة بيانات موعدك</div></div>
+  </div>
+  <div class="booking-body">
+    <div class="booking-summary">
+      <div class="bs-row"><div class="bs-icon">🏥</div><div><div class="bs-label">العيادة</div><div class="bs-val">عيادة الشفاء التخصصية</div></div></div>
+      <div class="bs-row"><div class="bs-icon">👨‍⚕️</div><div><div class="bs-label">الطبيب</div><div class="bs-val">د. سالم العتيبي</div></div></div>
+      <div class="bs-row"><div class="bs-icon">📅</div><div><div class="bs-label">التاريخ</div><div class="bs-val">الأحد، 6 أبريل 2026</div></div></div>
+      <div class="bs-row"><div class="bs-icon">⏰</div><div><div class="bs-label">الوقت</div><div class="bs-val">10:00 صباحاً</div></div></div>
+    </div>
+    <div class="pay-card">
+      <div class="pay-title">رسوم ضمان الحجز</div>
+      <div class="pay-amount-row"><div class="pay-label">المبلغ المطلوب</div><div class="pay-val">5.000 د.ك</div></div>
+      <div class="pay-divider"></div>
+      <div style="font-size:13px;font-weight:700;margin-bottom:12px;">طريقة الدفع</div>
+      <div class="pay-methods">
+        <div class="pay-method active" onclick="selPay(this)"><div class="pay-method-icon">💳</div><div class="pay-method-label">بطاقة</div></div>
+        <div class="pay-method" onclick="selPay(this)"><div class="pay-method-icon">📱</div><div class="pay-method-label">KNET</div></div>
+        <div class="pay-method" onclick="selPay(this)"><div class="pay-method-icon">🍎</div><div class="pay-method-label">Apple Pay</div></div>
+      </div>
+      <div class="pay-note">تُحتسب رسوم الضمان من قيمة الكشف. في حال الإلغاء قبل 24 ساعة تُسترد كاملاً.</div>
+    </div>
+    <button class="primary-btn p-btn" onclick="showScreen('success')">تأكيد الدفع والحجز</button>
+  </div>
+</div>
+
+<!-- ⑧ SUCCESS -->
+<div class="screen" id="screen-success">
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:48px 28px;gap:20px;background:#fff;">
+    <div style="font-size:72px;animation:pop 0.4s ease;">✅</div>
+    <div style="font-size:24px;font-weight:800;">تم تأكيد الحجز!</div>
+    <div style="font-size:14px;color:var(--text-sub);line-height:1.7;">موعدك محجوز بنجاح.<br>ستصلك رسالة تذكير قبل الموعد بساعة.</div>
+    <div class="success-receipt">
+      <div class="receipt-row"><div class="receipt-label">رقم الحجز</div><div class="receipt-val receipt-num">#MW-2026-0847</div></div>
+      <div class="receipt-row"><div class="receipt-label">العيادة</div><div class="receipt-val">عيادة الشفاء</div></div>
+      <div class="receipt-row"><div class="receipt-label">الطبيب</div><div class="receipt-val">د. سالم العتيبي</div></div>
+      <div class="receipt-row"><div class="receipt-label">التاريخ والوقت</div><div class="receipt-val">6 أبريل، 10:00 ص</div></div>
+      <div class="receipt-row"><div class="receipt-label">المبلغ المدفوع</div><div class="receipt-val" style="color:var(--p-primary);">5.000 د.ك</div></div>
+    </div>
+    <button class="primary-btn p-btn" onclick="showScreen('my-appts')">عرض مواعيدي</button>
+    <button onclick="showScreen('patient-home')" style="background:none;border:none;color:var(--p-primary);font-size:14px;font-weight:700;cursor:pointer;font-family:'Cairo',sans-serif;">العودة للرئيسية</button>
+  </div>
+</div>
+
+<!-- ⑨ MY APPOINTMENTS -->
+<div class="screen" id="screen-my-appts">
+  <div class="my-appts-header">
+    <div class="mah-title">مواعيدي</div>
+    <div class="mah-sub">إدارة حجوزاتك الطبية</div>
+  </div>
+  <div class="appt-filter-tabs">
+    <button class="appt-tab active" onclick="switchTab(this)">القادمة (2)</button>
+    <button class="appt-tab" onclick="switchTab(this)">السابقة</button>
+    <button class="appt-tab" onclick="switchTab(this)">الملغاة</button>
+  </div>
+  <div class="scroll-content" style="padding-bottom:90px;">
+    <div class="appts-list">
+      <div class="appt-card">
+        <div class="ac-top">
+          <div class="ac-avatar" style="background:#E6F7F5;">🏥</div>
+          <div class="ac-info"><div class="ac-clinic">عيادة الشفاء التخصصية</div><div class="ac-doctor">د. سالم العتيبي • أسنان</div></div>
+          <span class="ac-status status-confirmed">مؤكد ✓</span>
+        </div>
+        <div class="ac-divider"></div>
+        <div class="ac-meta">
+          <div class="ac-meta-item">📅 الأحد 6 أبريل</div>
+          <div class="ac-meta-item">⏰ 10:00 ص</div>
+          <div class="ac-meta-item">📍 السالمية</div>
+        </div>
+        <div style="margin-top:10px;background:var(--amber-light);border-radius:8px;padding:8px 12px;font-size:12px;color:var(--amber);font-weight:600;">⏱ باقي على الموعد: 18 ساعة</div>
+        <div class="ac-actions">
+          <button class="ac-btn ac-btn-cancel">إلغاء الحجز</button>
+          <button class="ac-btn ac-btn-detail" onclick="openApptDetail('عيادة الشفاء','أسنان','د. سالم العتيبي','الأحد 6 أبريل','10:00 ص','confirmed')">التفاصيل</button>
+        </div>
+        <div class="ac-divider"></div>
+        <div class="ac-meta">
+          <div class="ac-meta-item">📅 الاثنين 7 أبريل</div>
+          <div class="ac-meta-item">⏰ 2:30 م</div>
+          <div class="ac-meta-item">📍 حولي</div>
+        </div>
+        <div class="ac-actions">
+          <button class="ac-btn ac-btn-cancel">إلغاء الحجز</button>
+          <button class="ac-btn ac-btn-detail" onclick="openApptDetail('مركز الخليج للقلب','قلب','د. محمد الفضلي','الاثنين 7 أبريل','2:30 م','pending')">التفاصيل</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pat-bottom-bar">
+    <button class="pbb-item" onclick="showScreen('patient-home')"><div class="pbb-icon">🏠</div><div class="pbb-label">الرئيسية</div></button>
+    <button class="pbb-item active"><div class="pbb-icon">📅</div><div class="pbb-label">مواعيدي</div></button>
+    <button class="pbb-item" onclick="showScreen('search')"><div class="pbb-icon">🔍</div><div class="pbb-label">بحث</div></button>
+    <button class="pbb-item" onclick="showScreen('profile')"><div class="pbb-icon">👤</div><div class="pbb-label">حسابي</div></button>
+  </div>
+</div>
+
+<!-- ⑩ APPOINTMENT DETAIL -->
+<div class="screen" id="screen-appt-detail">
+  <div class="scroll-content" style="padding-bottom:30px;">
+
+    <!-- HERO -->
+    <div class="appt-detail-hero">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;">
+        <button class="cd-back-btn" onclick="showScreen('my-appts')">‹</button>
+        <span style="color:rgba(255,255,255,0.8);font-size:14px;">تفاصيل الموعد</span>
+      </div>
+      <!-- clinic identity inside hero -->
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div style="width:60px;height:60px;border-radius:18px;background:rgba(255,255,255,0.18);border:2px solid rgba(255,255,255,0.3);display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;">🏥</div>
+        <div>
+          <div style="font-size:17px;font-weight:800;color:#fff;">عيادة الشفاء التخصصية</div>
+          <div style="font-size:13px;color:rgba(255,255,255,0.72);margin-top:3px;">أسنان • السالمية، الكويت</div>
+          <div style="font-size:12px;color:rgba(255,255,255,0.6);margin-top:2px;">⭐ 4.8 (128 تقييم)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLINIC IDENTITY CARD (floats out of hero) -->
+    <div class="adh-clinic-card">
+      <div class="adh-clinic-ava" style="background:#E6F7F5;">🏥</div>
+      <div>
+        <div class="adh-clinic-name">عيادة الشفاء التخصصية</div>
+        <div class="adh-clinic-spec">أسنان • السالمية، الكويت</div>
+      </div>
+    </div>
+
+    <!-- STATUS DISPLAY CARD — read-only, updates with JS -->
+    <div style="margin:14px 20px 0;">
+      <div id="adh-status-card" style="display:flex;align-items:center;gap:14px;background:#fff;border-radius:18px;border:1px solid rgba(13,110,110,0.08);padding:16px 18px;box-shadow:0 2px 12px rgba(13,110,110,0.06);">
+        <div id="adh-status-icon" style="font-size:32px;flex-shrink:0;">✅</div>
+        <div>
+          <div style="font-size:11px;font-weight:700;color:var(--text-hint);text-transform:uppercase;letter-spacing:0.8px;">حالة الموعد</div>
+          <div id="adh-status-text" style="font-size:17px;font-weight:800;margin-top:3px;color:var(--p-primary);">مؤكد</div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;padding:18px 20px 0;">
+      <button onclick="adCallClinic()" style="flex:1;padding:13px 8px;border-radius:16px;background:#fff;border:1.5px solid var(--border);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font-family:'Cairo',sans-serif;transition:all 0.18s;" onmouseover="this.style.borderColor='var(--p-primary)'" onmouseout="this.style.borderColor='var(--border)'">
+        <span style="font-size:22px;">📞</span>
+        <span style="font-size:11px;font-weight:700;color:var(--text-sub);">اتصال</span>
+      </button>
+      <button onclick="adAddToCalendar()" style="flex:1;padding:13px 8px;border-radius:16px;background:#fff;border:1.5px solid var(--border);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font-family:'Cairo',sans-serif;transition:all 0.18s;" onmouseover="this.style.borderColor='var(--p-primary)'" onmouseout="this.style.borderColor='var(--border)'">
+        <span style="font-size:22px;">📆</span>
+        <span style="font-size:11px;font-weight:700;color:var(--text-sub);">إضافة للتقويم</span>
+      </button>
+      <button onclick="adShareAppt()" style="flex:1;padding:13px 8px;border-radius:16px;background:#fff;border:1.5px solid var(--border);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font-family:'Cairo',sans-serif;transition:all 0.18s;" onmouseover="this.style.borderColor='var(--p-primary)'" onmouseout="this.style.borderColor='var(--border)'">
+        <span style="font-size:22px;">📤</span>
+        <span style="font-size:11px;font-weight:700;color:var(--text-sub);">مشاركة</span>
+      </button>
+      <button onclick="adGetDirections()" style="flex:1;padding:13px 8px;border-radius:16px;background:#fff;border:1.5px solid var(--border);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font-family:'Cairo',sans-serif;transition:all 0.18s;" onmouseover="this.style.borderColor='var(--p-primary)'" onmouseout="this.style.borderColor='var(--border)'">
+        <span style="font-size:22px;">🗺️</span>
+        <span style="font-size:11px;font-weight:700;color:var(--text-sub);">الاتجاهات</span>
+      </button>
+    </div>
+
+    <!-- APPOINTMENT DETAILS CARD -->
+    <div class="detail-section" style="margin-top:18px;">
+      <div class="detail-card">
+        <div class="detail-card-title">تفاصيل الموعد</div>
+        <div class="detail-row">
+          <div class="detail-icon">👨‍⚕️</div>
+          <div style="flex:1;"><div class="detail-key">الطبيب</div><div class="detail-val">د. سالم العتيبي</div></div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-icon">📅</div>
+          <div style="flex:1;"><div class="detail-key">التاريخ</div><div class="detail-val" id="adh-date">الأحد، 6 أبريل 2026</div></div>
+          <button onclick="adReschedule()" style="padding:6px 14px;border-radius:50px;background:var(--p-light);color:var(--p-primary);border:none;font-size:12px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;flex-shrink:0;">تعديل</button>
+        </div>
+        <div class="detail-row">
+          <div class="detail-icon">⏰</div>
+          <div style="flex:1;"><div class="detail-key">الوقت</div><div class="detail-val" id="adh-time">10:00 صباحاً</div></div>
+          <button onclick="adChangeTime()" style="padding:6px 14px;border-radius:50px;background:var(--p-light);color:var(--p-primary);border:none;font-size:12px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;flex-shrink:0;">تعديل</button>
+        </div>
+        <div class="detail-row">
+          <div class="detail-icon">📍</div>
+          <div style="flex:1;"><div class="detail-key">الموقع</div><div class="detail-val">السالمية، شارع الخليج</div></div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-icon">🎯</div>
+          <div style="flex:1;"><div class="detail-key">التخصص</div><div class="detail-val">أسنان تجميلية</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESCHEDULE PANEL (hidden by default) -->
+    <div id="adh-reschedule-panel" style="display:none;margin:14px 20px 0;">
+      <div style="background:#fff;border-radius:20px;border:1px solid rgba(13,110,110,0.1);padding:18px;">
+        <div style="font-size:13px;font-weight:700;color:var(--text-sub);margin-bottom:14px;text-transform:uppercase;letter-spacing:0.6px;">اختر تاريخاً جديداً</div>
+        <div style="display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;" id="adh-date-chips"></div>
+        <div style="font-size:13px;font-weight:700;color:var(--text-sub);margin:16px 0 10px;text-transform:uppercase;letter-spacing:0.6px;">اختر وقتاً جديداً</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;" id="adh-time-grid"></div>
+        <button onclick="adConfirmReschedule()" style="width:100%;margin-top:16px;padding:14px;border-radius:50px;background:var(--p-primary);color:#fff;border:none;font-size:15px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;">✓ تأكيد الموعد الجديد</button>
+      </div>
+    </div>
+
+    <!-- PAYMENT DETAILS CARD -->
+    <div class="detail-section">
+      <div class="detail-card">
+        <div class="detail-card-title">تفاصيل الدفع</div>
+        <div class="detail-row">
+          <div class="detail-icon">💳</div>
+          <div><div class="detail-key">رسوم الضمان</div><div class="detail-val" style="color:var(--p-primary);">5.000 د.ك</div></div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-icon">🔢</div>
+          <div><div class="detail-key">رقم الحجز</div><div class="detail-val">#MW-2026-0847</div></div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-icon">✅</div>
+          <div><div class="detail-key">حالة الدفع</div><div class="detail-val" style="color:var(--green);">تم الدفع ✓</div></div>
+        </div>
+        <div class="detail-row" style="border-bottom:none;">
+          <div class="detail-icon">📄</div>
+          <div style="flex:1;"><div class="detail-key">الفاتورة</div><div class="detail-val">متاحة</div></div>
+          <button onclick="alert('سيتم تحميل الفاتورة')" style="padding:6px 14px;border-radius:50px;background:var(--p-light);color:var(--p-primary);border:none;font-size:12px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;">تحميل</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CANCELLATION POLICY -->
+    <div class="detail-section">
+      <div style="background:var(--amber-light);border-radius:16px;padding:16px;border:1px solid #FDE68A;">
+        <div style="font-size:13px;font-weight:700;color:var(--amber);margin-bottom:6px;">⚠️ سياسة الإلغاء</div>
+        <div style="font-size:12px;color:#92580A;line-height:1.7;">الإلغاء قبل <strong>24 ساعة</strong> → استرداد كامل للمبلغ<br>الإلغاء خلال 24 ساعة → لا يسترد المبلغ</div>
+      </div>
+    </div>
+
+    <!-- ACTION BUTTONS -->
+    <div style="padding:16px 20px 8px;display:flex;flex-direction:column;gap:10px;">
+      <button onclick="adCancel()" class="cancel-appt-btn" style="margin:0;">🚫 إلغاء الموعد واسترداد المبلغ</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- CANCEL CONFIRMATION MODAL -->
+<div id="adh-cancel-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:999;display:none;align-items:flex-end;justify-content:center;">
+  <div style="background:#fff;border-radius:28px 28px 0 0;padding:28px 24px 36px;width:100%;max-width:420px;text-align:center;">
+    <div style="font-size:48px;margin-bottom:14px;">🚫</div>
+    <div style="font-size:18px;font-weight:800;margin-bottom:8px;">تأكيد الإلغاء</div>
+    <div style="font-size:14px;color:var(--text-sub);line-height:1.7;margin-bottom:24px;">هل أنت متأكد من إلغاء موعدك مع<br><strong>د. سالم العتيبي — 10:00 ص</strong>؟<br><span style="color:var(--green);font-weight:700;">سيتم استرداد 5.000 د.ك كاملاً</span></div>
+    <div style="display:flex;gap:10px;">
+      <button onclick="adCancelModal(false)" style="flex:1;padding:14px;border-radius:50px;background:var(--bg);color:var(--text-sub);border:1.5px solid var(--border);font-size:14px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;">الرجوع</button>
+      <button onclick="adCancelModal(true)" style="flex:1;padding:14px;border-radius:50px;background:var(--red);color:#fff;border:none;font-size:14px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;">تأكيد الإلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- ⑪ SEARCH PAGE (NEW) -->
+<div class="screen" id="screen-search">
+  <div class="search-page-header">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+      <button class="back-btn p-style" onclick="showScreen('patient-home')">‹</button>
+      <div style="font-size:16px;font-weight:700;">البحث</div>
+    </div>
+    <div class="search-page-bar">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input placeholder="ابحث عن عيادة أو طبيب أو تخصص..." autofocus>
+      <span class="search-clear">✕</span>
+    </div>
+  </div>
+  <div class="search-tabs">
+    <button class="search-tab active" onclick="switchSearchTab(this)">الكل</button>
+    <button class="search-tab" onclick="switchSearchTab(this)">عيادات</button>
+    <button class="search-tab" onclick="switchSearchTab(this)">أطباء</button>
+    <button class="search-tab" onclick="switchSearchTab(this)">تخصصات</button>
+  </div>
+  <div class="scroll-content" style="padding-bottom:80px;">
+    <div class="search-section-title">التخصصات الطبية</div>
+    <div class="search-specs-grid">
+      <div class="search-spec-item" onclick="openSpec('🦷','أسنان')"><div class="ssi-icon">🦷</div><div class="ssi-label">أسنان</div></div>
+      <div class="search-spec-item" onclick="openSpec('👁️','عيون')"><div class="ssi-icon">👁️</div><div class="ssi-label">عيون</div></div>
+      <div class="search-spec-item" onclick="openSpec('🫀','قلب')"><div class="ssi-icon">🫀</div><div class="ssi-label">قلب</div></div>
+      <div class="search-spec-item" onclick="openSpec('🦴','عظام')"><div class="ssi-icon">🦴</div><div class="ssi-label">عظام</div></div>
+      <div class="search-spec-item" onclick="openSpec('🧠','أعصاب')"><div class="ssi-icon">🧠</div><div class="ssi-label">أعصاب</div></div>
+      <div class="search-spec-item" onclick="openSpec('👶','أطفال')"><div class="ssi-icon">👶</div><div class="ssi-label">أطفال</div></div>
+      <div class="search-spec-item" onclick="openSpec('🩺','عام')"><div class="ssi-icon">🩺</div><div class="ssi-label">عام</div></div>
+      <div class="search-spec-item" onclick="openSpec('🫁','تنفسية')"><div class="ssi-icon">🫁</div><div class="ssi-label">تنفسية</div></div>
+      <div class="search-spec-item" onclick="openSpec('🧬','جلدية')"><div class="ssi-icon">🧬</div><div class="ssi-label">جلدية</div></div>
+      <div class="search-spec-item" onclick="openSpec('🦻','أذن وأنف')"><div class="ssi-icon">🦻</div><div class="ssi-label">أذن وأنف</div></div>
+      <div class="search-spec-item" onclick="openSpec('🧪','مختبرات')"><div class="ssi-icon">🧪</div><div class="ssi-label">مختبرات</div></div>
+      <div class="search-spec-item" onclick="openSpec('💊','داخلية')"><div class="ssi-icon">💊</div><div class="ssi-label">داخلية</div></div>
+    </div>
+    <div class="search-section-title">بحثت سابقاً</div>
+    <div class="search-recent-list">
+      <div class="search-recent-item" onclick="showScreen('clinic-detail')">
+        <div class="sri-icon">🏥</div>
+        <div><div class="sri-name">عيادة الشفاء التخصصية</div><div class="sri-spec">أسنان • السالمية</div></div>
+        <div class="sri-arrow">›</div>
+      </div>
+      <div class="search-recent-item" onclick="openSpec('🦷','أسنان')">
+        <div class="sri-icon">🦷</div>
+        <div><div class="sri-name">أسنان</div><div class="sri-spec">14 عيادة</div></div>
+        <div class="sri-arrow">›</div>
+      </div>
+      <div class="search-recent-item" onclick="showScreen('clinic-detail')">
+        <div class="sri-icon">🫀</div>
+        <div><div class="sri-name">مركز الخليج للقلب</div><div class="sri-spec">قلب • حولي</div></div>
+        <div class="sri-arrow">›</div>
+      </div>
+    </div>
+    <div class="search-section-title">عيادات مميزة</div>
+    <div style="padding:0 20px 20px;">
+      <div class="clinic-card" onclick="showScreen('clinic-detail')" style="margin-bottom:12px;">
+        <div class="cc-top"><div class="cc-avatar" style="background:#E6F7F5;">🏥</div><div class="cc-info"><div class="cc-name">عيادة الشفاء التخصصية</div><div class="cc-spec">أسنان • السالمية</div></div><div class="cc-rating">⭐ 4.8</div></div>
+        <div class="cc-meta"><div class="cc-badge">📍 1.2 كم</div><div class="cc-avail">متاح اليوم</div></div>
+      </div>
+      <div class="clinic-card" onclick="showScreen('clinic-detail')">
+        <div class="cc-top"><div class="cc-avatar" style="background:#EFF6FF;">🫀</div><div class="cc-info"><div class="cc-name">مركز الخليج للقلب</div><div class="cc-spec">قلب • حولي</div></div><div class="cc-rating">⭐ 4.9</div></div>
+        <div class="cc-meta"><div class="cc-badge">📍 3.5 كم</div><div class="cc-avail">متاح اليوم</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="pat-bottom-bar">
+    <button class="pbb-item" onclick="showScreen('patient-home')"><div class="pbb-icon">🏠</div><div class="pbb-label">الرئيسية</div></button>
+    <button class="pbb-item" onclick="showScreen('my-appts')"><div class="pbb-icon">📅</div><div class="pbb-label">مواعيدي</div></button>
+    <button class="pbb-item active"><div class="pbb-icon">🔍</div><div class="pbb-label">بحث</div></button>
+    <button class="pbb-item" onclick="showScreen('profile')"><div class="pbb-icon">👤</div><div class="pbb-label">حسابي</div></button>
+  </div>
+</div>
+
+<!-- ⑫ PROFILE (NEW ENHANCED) -->
+<div class="screen" id="screen-profile">
+  <div class="scroll-content" style="padding-bottom:90px;">
+    <div class="profile-hero">
+      <div class="profile-avatar-big">👤</div>
+      <div class="profile-name-big">أحمد الكندري</div>
+      <div class="profile-phone">+965 9123 4567</div>
+      <button class="profile-edit-btn" onclick="showScreen('edit-profile')">✏️ تعديل الملف</button>
+    </div>
+    <div class="profile-stats-row">
+      <div class="profile-stat"><div class="profile-stat-val">12</div><div class="profile-stat-lab">موعد كلي</div></div>
+      <div class="profile-stat"><div class="profile-stat-val">4</div><div class="profile-stat-lab">عيادات</div></div>
+      <div class="profile-stat"><div class="profile-stat-val">2</div><div class="profile-stat-lab">قادمة</div></div>
+    </div>
+    <!-- Health card -->
+    <div style="background:linear-gradient(135deg,#0D6E6E,#13C4A3);border-radius:18px;margin:24px 20px 0;padding:18px;color:#fff;">
+      <div style="font-size:12px;opacity:0.8;margin-bottom:10px;">🩺 ملفي الصحي</div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;">
+        <div><div style="font-size:11px;opacity:0.75;">فصيلة الدم</div><div style="font-size:16px;font-weight:800;margin-top:2px;">O+</div></div>
+        <div><div style="font-size:11px;opacity:0.75;">العمر</div><div style="font-size:16px;font-weight:800;margin-top:2px;">35 سنة</div></div>
+        <div><div style="font-size:11px;opacity:0.75;">الحساسية</div><div style="font-size:16px;font-weight:800;margin-top:2px;">لا يوجد</div></div>
+      </div>
+    </div>
+    <div class="profile-section" style="margin-top:20px;">
+      <div class="profile-group">
+        <div class="profile-item" onclick="showScreen('edit-profile')"><div class="pi-icon" style="background:#E6F7F5;">👤</div><div class="pi-label">الاسم الكامل</div><div class="pi-val">أحمد الكندري</div><div class="pi-arrow">›</div></div>
+        <div class="profile-item" onclick="showScreen('edit-profile')"><div class="pi-icon" style="background:#EFF6FF;">📞</div><div class="pi-label">رقم الجوال</div><div class="pi-val">9123 4567</div><div class="pi-arrow">›</div></div>
+        <div class="profile-item" onclick="showScreen('edit-profile')"><div class="pi-icon" style="background:#FFFBEB;">📅</div><div class="pi-label">تاريخ الميلاد</div><div class="pi-val">1990/05/14</div><div class="pi-arrow">›</div></div>
+        <div class="profile-item" onclick="showScreen('edit-profile')"><div class="pi-icon" style="background:#F0FDF4;">🩸</div><div class="pi-label">فصيلة الدم</div><div class="pi-val">O+</div><div class="pi-arrow">›</div></div>
+      </div>
+      <div class="profile-group">
+        <div class="profile-item" onclick="showScreen('payment-methods')"><div class="pi-icon" style="background:#E6F7F5;">💳</div><div class="pi-label">طرق الدفع</div><div class="pi-val">KNET ✓</div><div class="pi-arrow">›</div></div>
+        <div class="profile-item" onclick="showScreen('notifications')"><div class="pi-icon" style="background:#EFF6FF;">🔔</div><div class="pi-label">الإشعارات</div><div class="pi-badge">2</div><div class="pi-arrow">›</div></div>
+        <div class="profile-item"><div class="pi-icon" style="background:#FFFBEB;">🌐</div><div class="pi-label">اللغة</div><div class="pi-val">العربية</div><div class="pi-arrow">›</div></div>
+        <div class="profile-item" onclick="showScreen('security')"><div class="pi-icon" style="background:#F0FDF4;">🔒</div><div class="pi-label">الأمان والخصوصية</div><div class="pi-arrow">›</div></div>
+        <div class="profile-item" onclick="showScreen('support')"><div class="pi-icon" style="background:#FFFBEB;">💬</div><div class="pi-label">تواصل معنا</div><div class="pi-arrow">›</div></div>
+      </div>
+      <button class="logout-btn" onclick="showScreen('splash')">🚪 تسجيل الخروج</button>
+    </div>
+  </div>
+  <div class="pat-bottom-bar">
+    <button class="pbb-item" onclick="showScreen('patient-home')"><div class="pbb-icon">🏠</div><div class="pbb-label">الرئيسية</div></button>
+    <button class="pbb-item" onclick="showScreen('my-appts')"><div class="pbb-icon">📅</div><div class="pbb-label">مواعيدي</div></button>
+    <button class="pbb-item" onclick="showScreen('search')"><div class="pbb-icon">🔍</div><div class="pbb-label">بحث</div></button>
+    <button class="pbb-item active"><div class="pbb-icon">👤</div><div class="pbb-label">حسابي</div></button>
+  </div>
+</div>
+
+<!-- ─── ALL SPECS ─── -->
+<div class="screen" id="screen-all-specs">
+  <div class="screen-header">
+    <button class="back-btn p-style" onclick="showScreen('patient-home')">‹</button>
+    <div><div class="sh-title">جميع التخصصات</div><div class="sh-sub">اختر تخصصك لتجد أقرب عيادة</div></div>
+  </div>
+  <div class="scroll-content" style="padding-bottom:20px;">
+    <div class="specs-grid">
+      <div class="spec-grid-item" onclick="openSpec('🦷','أسنان')"><div class="spec-grid-icon">🦷</div><div class="spec-grid-label">أسنان</div></div>
+      <div class="spec-grid-item" onclick="openSpec('👁️','عيون')"><div class="spec-grid-icon">👁️</div><div class="spec-grid-label">عيون</div></div>
+      <div class="spec-grid-item" onclick="openSpec('🫀','قلب')"><div class="spec-grid-icon">🫀</div><div class="spec-grid-label">قلب</div></div>
+      <div class="spec-grid-item" onclick="openSpec('🦴','عظام')"><div class="spec-grid-icon">🦴</div><div class="spec-grid-label">عظام</div></div>
+      <div class="spec-grid-item" onclick="openSpec('🧠','أعصاب')"><div class="spec-grid-icon">🧠</div><div class="spec-grid-label">أعصاب</div></div>
+      <div class="spec-grid-item" onclick="openSpec('👶','أطفال')"><div class="spec-grid-icon">👶</div><div class="spec-grid-label">أطفال</div></div>
+      <div class="spec-grid-item" onclick="openSpec('🩺','عام')"><div class="spec-grid-icon">🩺</div><div class="spec-grid-label">طب عام</div></div>
+      <div class="spec-grid-item" onclick="openSpec('🫁','تنفسية')"><div class="spec-grid-icon">🫁</div><div class="spec-grid-label">تنفسية</div></div>
+      <div class="spec-grid-item" onclick="openSpec('🧬','جلدية')"><div class="spec-grid-icon">🧬</div><div class="spec-grid-label">جلدية</div></div>
+      <div class="spec-grid-item" onclick="openSpec('🦻','أذن وأنف')"><div class="spec-grid-icon">🦻</div><div class="spec-grid-label">أذن وأنف</div></div>
+      <div class="spec-grid-item" onclick="openSpec('🧪','مختبرات')"><div class="spec-grid-icon">🧪</div><div class="spec-grid-label">مختبرات</div></div>
+      <div class="spec-grid-item" onclick="openSpec('💊','داخلية')"><div class="spec-grid-icon">💊</div><div class="spec-grid-label">داخلية</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ CLINIC SCREENS ═══════ -->
+
+<!-- CLINIC LOGIN -->
+<div class="screen" id="screen-clinic-login">
+  <div class="login-header-bar">
+    <button class="back-btn c-style" onclick="showScreen('usertype')">‹</button>
+    <div class="lhb-info"><h2>دخول العيادة</h2><p>أدخل رقم الجوال المسجل</p></div>
+  </div>
+  <div class="login-body">
+    <div id="clinic-step1">
+      <div class="field-group">
+        <div class="field-label">رقم جوال العيادة</div>
+        <div class="phone-wrap">
+          <select class="country-code"><option>🇰🇼 +965</option></select>
+          <input class="field-input" type="tel" placeholder="2XXXXXXX" style="flex:1;">
+        </div>
+      </div>
+      <button class="primary-btn c-btn" style="margin-top:24px;" onclick="document.getElementById('clinic-step1').style.display='none';document.getElementById('clinic-step2').style.display='flex';">إرسال رمز التحقق</button>
+    </div>
+    <div id="clinic-step2" style="display:none;flex-direction:column;gap:16px;">
+      <div class="field-group">
+        <div class="field-label">رمز التحقق</div>
+        <div class="otp-wrap">
+          <input class="otp-cell" maxlength="1" type="text">
+          <input class="otp-cell" maxlength="1" type="text">
+          <input class="otp-cell" maxlength="1" type="text">
+          <input class="otp-cell" maxlength="1" type="text">
+        </div>
+      </div>
+      <button class="primary-btn c-btn" onclick="showScreen('clinic-dash')">دخول لوحة التحكم</button>
+      <div class="resend-hint">لم تستلم الرمز؟ <span style="color:var(--c-primary)">إعادة الإرسال</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- CLINIC DASHBOARD -->
+<div class="screen" id="screen-clinic-dash">
+  <div class="scroll-content">
+    <div class="cl-dash-header">
+      <div class="cdh-top">
+        <div><div class="cdh-clinic">عيادة الشفاء التخصصية</div><div class="cdh-date">الأحد، 6 أبريل 2026</div></div>
+        <button class="cdh-notif">🔔</button>
+      </div>
+    </div>
+    <div class="cl-stats-row">
+      <div class="cl-stat-card"><div class="cl-stat-num" style="color:var(--c-primary);">12</div><div class="cl-stat-label">اليوم</div></div>
+      <div class="cl-stat-card"><div class="cl-stat-num" style="color:var(--green);">9</div><div class="cl-stat-label">تم</div></div>
+      <div class="cl-stat-card"><div class="cl-stat-num" style="color:var(--amber);">1</div><div class="cl-stat-label">منتظر</div></div>
+      <div class="cl-stat-card"><div class="cl-stat-num" style="color:var(--red);">2</div><div class="cl-stat-label">إلغاء</div></div>
+    </div>
+    <div class="cl-progress-section" style="padding-top:16px;">
+      <div class="cl-progress-card">
+        <div class="cl-prog-row"><div class="cl-prog-title">نسبة الإنجاز اليوم</div><div class="cl-prog-val">9 / 12</div></div>
+        <div class="cl-prog-bar"><div class="cl-prog-fill" style="width:75%;"></div></div>
+      </div>
+    </div>
+    <div class="cl-section-row"><div class="cl-section-title">المواعيد القادمة</div><div class="cl-section-link" onclick="showScreen('clinic-schedule')">عرض الكل</div></div>
+    <div class="cl-appt-list">
+      <div class="cl-appt-item" onclick="openPatient('أحمد الكندري','د. سالم العتيبي','10:00','أسنان تجميلية','confirmed')" style="cursor:pointer;">
+        <div class="cl-time-badge">10:00<br><span style="font-size:10px;">ص</span></div>
+        <div class="cl-appt-info"><div class="cl-appt-name">أحمد الكندري</div><div class="cl-appt-doctor">د. سالم • أسنان تجميلية</div></div>
+        <div style="margin-right:auto;"><span style="background:var(--c-light);color:var(--c-primary);padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;">مؤكد</span></div>
+        <div style="color:var(--text-hint);font-size:20px;padding-right:2px;">›</div>
+      </div>
+      <div class="cl-appt-item" onclick="openPatient('فاطمة العنزي','د. نورة المطيري','10:30','تقويم','pending')" style="cursor:pointer;">
+        <div class="cl-time-badge">10:30<br><span style="font-size:10px;">ص</span></div>
+        <div class="cl-appt-info"><div class="cl-appt-name">فاطمة العنزي</div><div class="cl-appt-doctor">د. نورة • تقويم</div></div>
+        <div style="margin-right:auto;"><span style="background:var(--amber-light);color:var(--amber);padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;">منتظر</span></div>
+        <div style="color:var(--text-hint);font-size:20px;padding-right:2px;">›</div>
+      </div>
+      <div class="cl-appt-item" onclick="openPatient('محمد الشمري','د. فهد الرشيدي','11:00','جراحة فم','waiting')" style="cursor:pointer;">
+        <div class="cl-time-badge">11:00<br><span style="font-size:10px;">ص</span></div>
+        <div class="cl-appt-info"><div class="cl-appt-name">محمد الشمري</div><div class="cl-appt-doctor">د. فهد • جراحة فم</div></div>
+        <div style="margin-right:auto;"><span style="background:#F3F0FF;color:#7C3AED;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;">بالعيادة 🚶</span></div>
+        <div style="color:var(--text-hint);font-size:20px;padding-right:2px;">›</div>
+      </div>
+    </div>
+  </div>
+  <div class="clinic-bottom-bar">
+    <button class="cbb-item active"><div class="cbb-icon">📊</div><div class="cbb-label">الرئيسية</div></button>
+    <button class="cbb-item" onclick="showScreen('clinic-schedule')"><div class="cbb-icon">📅</div><div class="cbb-label">الجدول</div></button>
+    <button class="cbb-item" onclick="showScreen('clinic-patients')"><div class="cbb-icon">👥</div><div class="cbb-label">المرضى</div></button>
+    <button class="cbb-item" onclick="showScreen('clinic-settings')"><div class="cbb-icon">⚙️</div><div class="cbb-label">الإعدادات</div></button>
+  </div>
+</div>
+
+<!-- CLINIC SCHEDULE -->
+<div class="screen" id="screen-clinic-schedule">
+  <div class="cl-sch-header">
+    <div class="cl-sch-title">إدارة الجدول</div>
+    <div class="cl-sch-sub">اضغط على المريض لعرض التفاصيل</div>
+  </div>
+  <div class="scroll-content" style="padding-bottom:90px;">
+    <div class="day-selector" style="padding-top:16px;">
+      <div class="day-chip active" onclick="selectDay(this)"><div class="day-name">أحد</div><div class="day-num">6</div><div class="appt-count-pill">12</div></div>
+      <div class="day-chip" onclick="selectDay(this)"><div class="day-name">اثنين</div><div class="day-num">7</div><div class="appt-count-pill">8</div></div>
+      <div class="day-chip" onclick="selectDay(this)"><div class="day-name">ثلاثاء</div><div class="day-num">8</div><div class="appt-count-pill">10</div></div>
+      <div class="day-chip" onclick="selectDay(this)"><div class="day-name">أربعاء</div><div class="day-num">9</div><div class="appt-count-pill">6</div></div>
+      <div class="day-chip" onclick="selectDay(this)"><div class="day-name">خميس</div><div class="day-num">10</div><div class="appt-count-pill">9</div></div>
+    </div>
+    <!-- Status legend -->
+    <div style="display:flex;gap:8px;padding:12px 16px 4px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--green);background:var(--green-light);padding:4px 10px;border-radius:20px;">✓ تم</div>
+      <div style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--c-primary);background:var(--c-light);padding:4px 10px;border-radius:20px;">● مؤكد</div>
+      <div style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--amber);background:var(--amber-light);padding:4px 10px;border-radius:20px;">⏳ منتظر</div>
+      <div style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--red);background:var(--red-light);padding:4px 10px;border-radius:20px;">✕ ملغي</div>
+    </div>
+    <div class="cl-schedule-list">
+      <div class="cl-sch-item" onclick="openPatient('أحمد الكندري','د. سالم العتيبي','9:30','أسنان تجميلية','done')">
+        <div class="cl-sch-time">9:30<br><span style="font-size:10px;">ص</span></div>
+        <div class="cl-sch-info"><div class="cl-sch-patient">أحمد الكندري</div><div class="cl-sch-doctor">د. سالم العتيبي • أسنان تجميلية</div></div>
+        <div class="cl-sch-status sch-done">تم ✓</div>
+      </div>
+      <div class="cl-sch-item" onclick="openPatient('فاطمة العنزي','د. نورة المطيري','10:00','تقويم','confirmed')">
+        <div class="cl-sch-time">10:00<br><span style="font-size:10px;">ص</span></div>
+        <div class="cl-sch-info"><div class="cl-sch-patient">فاطمة العنزي</div><div class="cl-sch-doctor">د. نورة المطيري • تقويم</div></div>
+        <div class="cl-sch-status sch-confirmed">مؤكد</div>
+      </div>
+      <div class="cl-sch-item" onclick="openPatient('محمد الشمري','د. فهد الرشيدي','10:30','جراحة','pending')">
+        <div class="cl-sch-time">10:30<br><span style="font-size:10px;">ص</span></div>
+        <div class="cl-sch-info"><div class="cl-sch-patient">محمد الشمري</div><div class="cl-sch-doctor">د. فهد الرشيدي • جراحة فم</div></div>
+        <div class="cl-sch-status sch-pending">منتظر ⏳</div>
+      </div>
+      <div class="cl-sch-item" onclick="openPatient('نوف المطيري','د. سالم العتيبي','11:00','أسنان','confirmed')">
+        <div class="cl-sch-time">11:00<br><span style="font-size:10px;">ص</span></div>
+        <div class="cl-sch-info"><div class="cl-sch-patient">نوف المطيري</div><div class="cl-sch-doctor">د. سالم العتيبي • أسنان</div></div>
+        <div class="cl-sch-status sch-confirmed">مؤكد</div>
+      </div>
+      <div class="cl-sch-item" onclick="openPatient('خالد البدر','د. نورة المطيري','4:00','تقويم','cancelled')">
+        <div class="cl-sch-time">4:00<br><span style="font-size:10px;">م</span></div>
+        <div class="cl-sch-info"><div class="cl-sch-patient">خالد البدر</div><div class="cl-sch-doctor">د. نورة المطيري • تقويم</div></div>
+        <div class="cl-sch-status sch-cancelled">ملغي ✕</div>
+      </div>
+      <div class="cl-sch-item" onclick="openPatient('سارة العجمي','د. فهد الرشيدي','4:30','جراحة','waiting')">
+        <div class="cl-sch-time">4:30<br><span style="font-size:10px;">م</span></div>
+        <div class="cl-sch-info"><div class="cl-sch-patient">سارة العجمي</div><div class="cl-sch-doctor">د. فهد الرشيدي • جراحة</div></div>
+        <div class="cl-sch-status sch-waiting">في الانتظار</div>
+      </div>
+    </div>
+  </div>
+  <div class="clinic-bottom-bar">
+    <button class="cbb-item" onclick="showScreen('clinic-dash')"><div class="cbb-icon">📊</div><div class="cbb-label">الرئيسية</div></button>
+    <button class="cbb-item active"><div class="cbb-icon">📅</div><div class="cbb-label">الجدول</div></button>
+    <button class="cbb-item" onclick="showScreen('clinic-patients')"><div class="cbb-icon">👥</div><div class="cbb-label">المرضى</div></button>
+    <button class="cbb-item" onclick="showScreen('clinic-settings')"><div class="cbb-icon">⚙️</div><div class="cbb-label">الإعدادات</div></button>
+  </div>
+</div>
+
+<!-- CLINIC PATIENT DETAIL (ENHANCED) -->
+<div class="screen" id="screen-clinic-patient">
+  <div class="scroll-content" style="padding-bottom:90px;">
+    <div class="cp-hero">
+      <div class="cp-hero-back">
+        <button class="cp-back-btn" onclick="showScreen('clinic-schedule')">‹</button>
+        <span style="color:rgba(255,255,255,0.8);font-size:14px;">تفاصيل المريض</span>
+      </div>
+      <div class="cp-status-row">
+        <div id="cp-status-hero" style="background:rgba(255,255,255,0.2);border:1.5px solid rgba(255,255,255,0.4);color:#fff;padding:8px 24px;border-radius:50px;font-size:14px;font-weight:700;">● مؤكد</div>
+      </div>
+    </div>
+    <div class="cp-patient-card">
+      <div class="cp-patient-ava">👤</div>
+      <div>
+        <div class="cp-patient-name" id="cp-pat-name">أحمد الكندري</div>
+        <div class="cp-patient-phone">+965 9123 4567</div>
+      </div>
+      <div style="margin-right:auto;display:flex;gap:8px;">
+        <div style="width:36px;height:36px;border-radius:50%;background:var(--c-light);display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;">📞</div>
+        <div style="width:36px;height:36px;border-radius:50%;background:#E7F8EE;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;">💬</div>
+      </div>
+    </div>
+
+    <!-- STATUS DISPLAY — read-only, driven by JS -->
+    <div class="cp-status-display" id="cp-status-display">
+      <div class="cp-status-icon" id="cp-status-icon">✅</div>
+      <div class="cp-status-text-group">
+        <div class="cp-status-eyebrow">حالة الموعد</div>
+        <div class="cp-status-text" id="cp-status-text">مؤكد</div>
+      </div>
+    </div>
+
+    <div class="cp-section" style="margin-top:16px;">
+      <div class="cp-detail-card">
+        <div class="cp-detail-title">تفاصيل الموعد</div>
+        <div class="cp-row"><div class="cp-icon">📅</div><div><div class="cp-key">التاريخ</div><div class="cp-val" id="cp-date">الأحد، 6 أبريل 2026</div></div></div>
+        <div class="cp-row"><div class="cp-icon">⏰</div><div><div class="cp-key">الوقت</div><div class="cp-val" id="cp-time">10:00 صباحاً</div></div></div>
+        <div class="cp-row"><div class="cp-icon">👨‍⚕️</div><div><div class="cp-key">الطبيب</div><div class="cp-val" id="cp-doc">د. سالم العتيبي</div></div></div>
+        <div class="cp-row"><div class="cp-icon">🎯</div><div><div class="cp-key">التخصص</div><div class="cp-val" id="cp-spec">أسنان تجميلية</div></div></div>
+        <div class="cp-row"><div class="cp-icon">💰</div><div><div class="cp-key">رسوم الضمان</div><div class="cp-val" style="color:var(--c-primary);">5.000 د.ك ✓</div></div></div>
+      </div>
+    </div>
+    <div class="cp-section">
+      <div class="cp-detail-card">
+        <div class="cp-detail-title">معلومات المريض</div>
+        <div class="cp-row"><div class="cp-icon">📅</div><div><div class="cp-key">تاريخ الميلاد</div><div class="cp-val">1990/05/14</div></div></div>
+        <div class="cp-row"><div class="cp-icon">🩸</div><div><div class="cp-key">فصيلة الدم</div><div class="cp-val">O+</div></div></div>
+        <div class="cp-row"><div class="cp-icon">📋</div><div><div class="cp-key">الزيارات السابقة</div><div class="cp-val">3 زيارات</div></div></div>
+        <div class="cp-row"><div class="cp-icon">💊</div><div><div class="cp-key">الحساسية</div><div class="cp-val">لا يوجد</div></div></div>
+      </div>
+    </div>
+    <div class="cp-section">
+      <div class="cp-detail-card">
+        <div class="cp-detail-title">ملاحظة طبية</div>
+        <textarea class="cp-note-area" placeholder="أضف ملاحظة طبية للمريض..."></textarea>
+        <button class="cp-save-btn">💾 حفظ الملاحظة</button>
+      </div>
+    </div>
+
+    <!-- DYNAMIC ACTION BUTTONS — rendered by JS based on status -->
+    <span class="cp-actions-label" id="cp-actions-label">الإجراءات المتاحة</span>
+    <div class="cp-actions-row" id="cp-actions-row"></div>
+
+  </div>
+  <div class="clinic-bottom-bar">
+    <button class="cbb-item" onclick="showScreen('clinic-dash')"><div class="cbb-icon">📊</div><div class="cbb-label">الرئيسية</div></button>
+    <button class="cbb-item" onclick="showScreen('clinic-schedule')"><div class="cbb-icon">📅</div><div class="cbb-label">الجدول</div></button>
+    <button class="cbb-item active" onclick="showScreen('clinic-patients')"><div class="cbb-icon">👥</div><div class="cbb-label">المرضى</div></button>
+    <button class="cbb-item" onclick="showScreen('clinic-settings')"><div class="cbb-icon">⚙️</div><div class="cbb-label">الإعدادات</div></button>
+  </div>
+</div>
+
+<!-- CLINIC SETTINGS -->
+<div class="screen" id="screen-clinic-settings">
+  <div class="scroll-content" style="padding-bottom:90px;">
+    <div class="cl-settings-header">
+      <div class="cl-settings-header-title">إعدادات العيادة</div>
+      <div class="cl-settings-header-sub">إدارة بيانات وأوقات العيادة</div>
+    </div>
+    <div class="cl-profile-row">
+      <div class="cl-profile-avatar">🏥</div>
+      <div><div class="cl-profile-name">عيادة الشفاء التخصصية</div><div class="cl-profile-spec">أسنان • السالمية</div></div>
+      <button class="cl-edit-btn" onclick="showScreen('clinic-edit-info')">تعديل</button>
+    </div>
+    <div class="settings-section" style="margin-top:20px;">
+      <div class="settings-section-title">معلومات العيادة</div>
+      <div class="settings-group">
+        <div class="settings-item" onclick="showScreen('clinic-edit-info')"><div class="si-icon" style="background:#EFF6FF;">🏥</div><div class="si-info"><div class="si-label">اسم العيادة</div><div class="si-sub">عيادة الشفاء التخصصية</div></div><div class="si-arrow">›</div></div>
+        <div class="settings-item" onclick="showScreen('clinic-edit-info')"><div class="si-icon" style="background:#EFF6FF;">📍</div><div class="si-info"><div class="si-label">العنوان</div><div class="si-sub">السالمية، الكويت</div></div><div class="si-arrow">›</div></div>
+        <div class="settings-item" onclick="showScreen('clinic-edit-info')"><div class="si-icon" style="background:#FFFBEB;">📞</div><div class="si-info"><div class="si-label">رقم التواصل</div><div class="si-sub">+965 2222 XXXX</div></div><div class="si-arrow">›</div></div>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-title">ساعات العمل</div>
+      <div class="settings-group">
+        <div class="settings-item" onclick="showScreen('clinic-hours')"><div class="si-icon" style="background:#EFF6FF;">⏰</div><div class="si-info"><div class="si-label">أوقات الدوام</div><div class="si-sub">9:00 ص – 1:00 م | 4:00 م – 8:00 م</div></div><div class="si-arrow">›</div></div>
+        <div class="settings-item" onclick="showScreen('clinic-hours')"><div class="si-icon" style="background:var(--red-light);">📵</div><div class="si-info"><div class="si-label">أيام الإجازة</div><div class="si-sub">الجمعة والسبت</div></div><div class="si-arrow">›</div></div>
+        <div class="settings-item" onclick="showScreen('clinic-hours')"><div class="si-icon" style="background:var(--green-light);">✅</div><div class="si-info"><div class="si-label">قبول المواعيد الجديدة</div></div><div class="si-toggle"></div></div>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-title">الأطباء</div>
+      <div class="settings-group">
+        <div class="settings-item" onclick="openEditDoctor('د. سالم العتيبي','أسنان تجميلية','👨‍⚕️','active')" style="cursor:pointer;">
+          <div class="si-icon" style="background:#EFF6FF;">👨‍⚕️</div>
+          <div class="si-info"><div class="si-label">د. سالم العتيبي</div><div class="si-sub">أسنان تجميلية • <span style="color:var(--green);font-weight:700;">فعّال</span></div></div>
+          <div class="si-arrow">›</div>
+        </div>
+        <div style="height:1px;background:rgba(30,58,138,0.06);margin:0 16px;"></div>
+        <div class="settings-item" onclick="openEditDoctor('د. نورة المطيري','تقويم الأسنان','👩‍⚕️','active')" style="cursor:pointer;">
+          <div class="si-icon" style="background:#EFF6FF;">👩‍⚕️</div>
+          <div class="si-info"><div class="si-label">د. نورة المطيري</div><div class="si-sub">تقويم الأسنان • <span style="color:var(--green);font-weight:700;">فعّالة</span></div></div>
+          <div class="si-arrow">›</div>
+        </div>
+        <div style="height:1px;background:rgba(30,58,138,0.06);margin:0 16px;"></div>
+        <div class="settings-item" onclick="showScreen('add-doctor')" style="cursor:pointer;">
+          <div class="si-icon" style="background:var(--c-light);">➕</div>
+          <div class="si-info"><div class="si-label" style="color:var(--c-primary);">إضافة طبيب جديد</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-title">الاشتراك</div>
+      <div class="settings-group">
+        <div class="settings-item" onclick="showScreen('clinic-subscription')"><div class="si-icon" style="background:var(--amber-light);">💎</div><div class="si-info"><div class="si-label">الباقة الحالية</div><div class="si-sub">يتجدد في 1 مايو 2026</div></div><span class="sub-badge">مميز</span></div>
+        <div class="settings-item" onclick="showScreen('clinic-reports')"><div class="si-icon" style="background:var(--green-light);">📊</div><div class="si-info"><div class="si-label">التقارير والإحصائيات</div></div><div class="si-arrow">›</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="clinic-bottom-bar">
+    <button class="cbb-item" onclick="showScreen('clinic-dash')"><div class="cbb-icon">📊</div><div class="cbb-label">الرئيسية</div></button>
+    <button class="cbb-item" onclick="showScreen('clinic-schedule')"><div class="cbb-icon">📅</div><div class="cbb-label">الجدول</div></button>
+    <button class="cbb-item" onclick="showScreen('clinic-patients')"><div class="cbb-icon">👥</div><div class="cbb-label">المرضى</div></button>
+    <button class="cbb-item active"><div class="cbb-icon">⚙️</div><div class="cbb-label">الإعدادات</div></button>
+  </div>
+</div>
+
+<!-- CLINIC PATIENTS LIST -->
+<div class="screen" id="screen-clinic-patients">
+  <div class="patients-header">
+    <div class="patients-header-title">المرضى</div>
+    <div class="patients-header-sub">جميع مرضى العيادة</div>
+    <div class="patients-search-wrap">
+      <span style="color:rgba(255,255,255,0.6);font-size:16px;">🔍</span>
+      <input placeholder="ابحث باسم المريض أو الرقم...">
+    </div>
+  </div>
+  <div class="patients-filter-tabs">
+    <button class="patients-tab active" onclick="switchPatientsTab(this)">اليوم (6)</button>
+    <button class="patients-tab" onclick="switchPatientsTab(this)">هذا الأسبوع</button>
+    <button class="patients-tab" onclick="switchPatientsTab(this)">الكل</button>
+  </div>
+  <div class="scroll-content" style="padding-bottom:90px;">
+    <div class="patients-list">
+      <div class="patient-list-item" onclick="openPatient('أحمد الكندري','د. سالم العتيبي','9:30','أسنان تجميلية','done')">
+        <div class="pli-avatar">👤</div>
+        <div class="pli-info">
+          <div class="pli-name">أحمد الكندري</div>
+          <div class="pli-meta">د. سالم • 9:30 ص • أسنان تجميلية</div>
+        </div>
+        <div class="pli-status" style="background:var(--green-light);color:var(--green);">تم ✓</div>
+        <div style="color:var(--text-hint);font-size:18px;margin-right:4px;">›</div>
+      </div>
+      <div class="patient-list-item" onclick="openPatient('فاطمة العنزي','د. نورة المطيري','10:00','تقويم','confirmed')">
+        <div class="pli-avatar">👤</div>
+        <div class="pli-info">
+          <div class="pli-name">فاطمة العنزي</div>
+          <div class="pli-meta">د. نورة • 10:00 ص • تقويم</div>
+        </div>
+        <div class="pli-status" style="background:var(--c-light);color:var(--c-primary);">مؤكد</div>
+        <div style="color:var(--text-hint);font-size:18px;margin-right:4px;">›</div>
+      </div>
+      <div class="patient-list-item" onclick="openPatient('محمد الشمري','د. فهد الرشيدي','10:30','جراحة','pending')">
+        <div class="pli-avatar">👤</div>
+        <div class="pli-info">
+          <div class="pli-name">محمد الشمري</div>
+          <div class="pli-meta">د. فهد • 10:30 ص • جراحة فم</div>
+        </div>
+        <div class="pli-status" style="background:var(--amber-light);color:var(--amber);">منتظر ⏳</div>
+        <div style="color:var(--text-hint);font-size:18px;margin-right:4px;">›</div>
+      </div>
+      <div class="patient-list-item" onclick="openPatient('نوف المطيري','د. سالم العتيبي','11:00','أسنان','confirmed')">
+        <div class="pli-avatar">👤</div>
+        <div class="pli-info">
+          <div class="pli-name">نوف المطيري</div>
+          <div class="pli-meta">د. سالم • 11:00 ص • أسنان</div>
+        </div>
+        <div class="pli-status" style="background:var(--c-light);color:var(--c-primary);">مؤكد</div>
+        <div style="color:var(--text-hint);font-size:18px;margin-right:4px;">›</div>
+      </div>
+      <div class="patient-list-item" onclick="openPatient('خالد البدر','د. نورة المطيري','4:00','تقويم','cancelled')">
+        <div class="pli-avatar">👤</div>
+        <div class="pli-info">
+          <div class="pli-name">خالد البدر</div>
+          <div class="pli-meta">د. نورة • 4:00 م • تقويم</div>
+        </div>
+        <div class="pli-status" style="background:var(--red-light);color:var(--red);">ملغي ✕</div>
+        <div style="color:var(--text-hint);font-size:18px;margin-right:4px;">›</div>
+      </div>
+      <div class="patient-list-item" onclick="openPatient('سارة العجمي','د. فهد الرشيدي','4:30','جراحة','waiting')">
+        <div class="pli-avatar">👤</div>
+        <div class="pli-info">
+          <div class="pli-name">سارة العجمي</div>
+          <div class="pli-meta">د. فهد • 4:30 م • جراحة فم</div>
+        </div>
+        <div class="pli-status" style="background:#F3F0FF;color:#7C3AED;">بالعيادة 🚶</div>
+        <div style="color:var(--text-hint);font-size:18px;margin-right:4px;">›</div>
+      </div>
+    </div>
+  </div>
+  <div class="clinic-bottom-bar">
+    <button class="cbb-item" onclick="showScreen('clinic-dash')"><div class="cbb-icon">📊</div><div class="cbb-label">الرئيسية</div></button>
+    <button class="cbb-item" onclick="showScreen('clinic-schedule')"><div class="cbb-icon">📅</div><div class="cbb-label">الجدول</div></button>
+    <button class="cbb-item active"><div class="cbb-icon">👥</div><div class="cbb-label">المرضى</div></button>
+    <button class="cbb-item" onclick="showScreen('clinic-settings')"><div class="cbb-icon">⚙️</div><div class="cbb-label">الإعدادات</div></button>
+  </div>
+</div>
+
+<!-- PATIENT: EDIT PROFILE -->
+<div class="screen" id="screen-edit-profile">
+  <div class="edit-profile-header">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;">
+      <button class="back-btn p-style" onclick="showScreen('profile')" style="background:rgba(255,255,255,0.2);border-color:rgba(255,255,255,0.3);color:#fff;">‹</button>
+      <div>
+        <div style="font-size:18px;font-weight:800;color:#fff;">تعديل الملف الشخصي</div>
+        <div style="font-size:13px;color:rgba(255,255,255,0.65);margin-top:2px;">حدّث بياناتك الشخصية والصحية</div>
+      </div>
+    </div>
+    <!-- avatar -->
+    <div style="display:flex;justify-content:center;">
+      <div style="position:relative;width:84px;height:84px;">
+        <div style="width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,0.2);border:3px solid rgba(255,255,255,0.4);display:flex;align-items:center;justify-content:center;font-size:38px;">👤</div>
+        <div style="position:absolute;bottom:0;left:0;width:28px;height:28px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.15);">✏️</div>
+      </div>
+    </div>
+  </div>
+  <div class="scroll-content" style="padding-bottom:32px;">
+    <div class="edit-section">
+      <div class="edit-card">
+        <div class="edit-card-title">المعلومات الشخصية</div>
+        <div class="edit-field">
+          <div class="edit-field-label">الاسم الكامل</div>
+          <input class="edit-field-input" type="text" value="أحمد الكندري">
+        </div>
+        <div class="edit-field">
+          <div class="edit-field-label">رقم الجوال</div>
+          <input class="edit-field-input" type="tel" value="+965 9123 4567" style="direction:ltr;text-align:right;">
+        </div>
+        <div class="edit-field">
+          <div class="edit-field-label">تاريخ الميلاد</div>
+          <input class="edit-field-input" type="date" value="1990-05-14">
+        </div>
+        <div class="edit-field">
+          <div class="edit-field-label">الجنس</div>
+          <select class="edit-field-select">
+            <option selected>ذكر</option>
+            <option>أنثى</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="edit-section">
+      <div class="edit-card">
+        <div class="edit-card-title">المعلومات الصحية</div>
+        <div class="edit-field">
+          <div class="edit-field-label">فصيلة الدم</div>
+          <select class="edit-field-select">
+            <option>A+</option><option>A-</option>
+            <option>B+</option><option>B-</option>
+            <option selected>O+</option><option>O-</option>
+            <option>AB+</option><option>AB-</option>
+          </select>
+        </div>
+        <div class="edit-field">
+          <div class="edit-field-label">الحساسية (إن وجدت)</div>
+          <input class="edit-field-input" type="text" placeholder="مثال: البنسلين، الغلوتين..." value="">
+        </div>
+        <div class="edit-field">
+          <div class="edit-field-label">أمراض مزمنة (إن وجدت)</div>
+          <input class="edit-field-input" type="text" placeholder="مثال: ضغط، سكر..." value="">
+        </div>
+        <div class="edit-field">
+          <div class="edit-field-label">الأدوية الدائمة</div>
+          <input class="edit-field-input" type="text" placeholder="أدوية تأخذها بشكل منتظم..." value="">
+        </div>
+      </div>
+    </div>
+    <div class="edit-section">
+      <div class="edit-card">
+        <div class="edit-card-title">جهة الطوارئ</div>
+        <div class="edit-field">
+          <div class="edit-field-label">اسم جهة الاتصال</div>
+          <input class="edit-field-input" type="text" placeholder="اسم شخص قريب...">
+        </div>
+        <div class="edit-field">
+          <div class="edit-field-label">رقم الطوارئ</div>
+          <input class="edit-field-input" type="tel" placeholder="+965 XXXX XXXX" style="direction:ltr;text-align:right;">
+        </div>
+      </div>
+    </div>
+    <button class="edit-save-btn" onclick="showScreen('profile')">💾 حفظ التغييرات</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PATIENT SUB-SCREENS
+══════════════════════════════════════════════ -->
+
+<!-- PAYMENT METHODS -->
+<div class="screen" id="screen-payment-methods">
+  <div class="screen-header">
+    <button class="back-btn p-style" onclick="showScreen('profile')">‹</button>
+    <div><div class="sh-title">طرق الدفع</div><div class="sh-sub">إدارة بطاقاتك ومحافظك</div></div>
+  </div>
+  <div class="scroll-content" style="padding-bottom:32px;">
+    <!-- Active cards -->
+    <div style="padding:20px 20px 0;">
+      <div style="font-size:12px;font-weight:700;color:var(--text-hint);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:12px;">البطاقات المحفوظة</div>
+      <!-- KNET card -->
+      <div style="background:linear-gradient(135deg,#0D6E6E,#13C4A3);border-radius:20px;padding:20px;color:#fff;margin-bottom:12px;position:relative;overflow:hidden;">
+        <div style="position:absolute;top:-20px;left:-20px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,0.07);"></div>
+        <div style="position:absolute;bottom:-30px;right:-10px;width:100px;height:100px;border-radius:50%;background:rgba(255,255,255,0.05);"></div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;position:relative;">
+          <div style="font-size:13px;opacity:0.8;font-weight:600;">KNET</div>
+          <div style="background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.3);padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;">افتراضي ✓</div>
+        </div>
+        <div style="font-size:20px;font-weight:800;letter-spacing:3px;margin:14px 0 10px;position:relative;">•••• •••• •••• 4821</div>
+        <div style="display:flex;justify-content:space-between;position:relative;">
+          <div><div style="font-size:10px;opacity:0.7;">اسم الحامل</div><div style="font-size:13px;font-weight:700;margin-top:2px;">AHMAD ALKANDARI</div></div>
+          <div><div style="font-size:10px;opacity:0.7;">الصلاحية</div><div style="font-size:13px;font-weight:700;margin-top:2px;">08/27</div></div>
+        </div>
+      </div>
+      <!-- Visa card -->
+      <div style="background:linear-gradient(135deg,#1E3A8A,#3B82F6);border-radius:20px;padding:20px;color:#fff;margin-bottom:20px;position:relative;overflow:hidden;">
+        <div style="position:absolute;top:-20px;left:-20px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,0.07);"></div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;position:relative;">
+          <div style="font-size:13px;opacity:0.8;font-weight:600;">Visa</div>
+          <button style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);color:#fff;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;">تعيين افتراضي</button>
+        </div>
+        <div style="font-size:20px;font-weight:800;letter-spacing:3px;margin:14px 0 10px;position:relative;">•••• •••• •••• 9134</div>
+        <div style="display:flex;justify-content:space-between;position:relative;">
+          <div><div style="font-size:10px;opacity:0.7;">اسم الحامل</div><div style="font-size:13px;font-weight:700;margin-top:2px;">AHMAD ALKANDARI</div></div>
+          <div><div style="font-size:10px;opacity:0.7;">الصلاحية</div><div style="font-size:13px;font-weight:700;margin-top:2px;">03/26</div></div>
+        </div>
+      </div>
+      <!-- Apple Pay -->
+      <div style="background:#fff;border-radius:18px;border:1.5px solid var(--border);padding:16px 18px;display:flex;align-items:center;gap:14px;margin-bottom:20px;">
+        <div style="width:46px;height:46px;border-radius:14px;background:#000;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;"></div>
+        <div style="flex:1;"><div style="font-size:14px;font-weight:700;">Apple Pay</div><div style="font-size:12px;color:var(--text-sub);margin-top:2px;">مرتبط بـ iPhone</div></div>
+        <div style="background:var(--green-light);color:var(--green);padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;">مفعّل ✓</div>
+      </div>
+      <!-- Add card button -->
+      <button onclick="showToast('🔜 قريباً: إضافة بطاقة جديدة')" style="width:100%;padding:16px;border-radius:16px;border:2px dashed var(--border);background:transparent;font-size:14px;font-weight:700;color:var(--p-primary);font-family:'Cairo',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+        ➕ إضافة بطاقة جديدة
+      </button>
+      <!-- Transaction history -->
+      <div style="font-size:12px;font-weight:700;color:var(--text-hint);text-transform:uppercase;letter-spacing:0.8px;margin:24px 0 12px;">آخر المعاملات</div>
+      <div style="background:#fff;border-radius:18px;border:1px solid rgba(13,110,110,0.08);overflow:hidden;">
+        <div style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid rgba(13,110,110,0.06);">
+          <div style="width:40px;height:40px;border-radius:12px;background:var(--p-light);display:flex;align-items:center;justify-content:center;font-size:18px;">🏥</div>
+          <div style="flex:1;"><div style="font-size:13px;font-weight:700;">عيادة الشفاء</div><div style="font-size:11px;color:var(--text-sub);margin-top:2px;">6 أبريل 2026 • KNET</div></div>
+          <div style="font-size:14px;font-weight:800;color:var(--red);">-5.000 د.ك</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid rgba(13,110,110,0.06);">
+          <div style="width:40px;height:40px;border-radius:12px;background:var(--green-light);display:flex;align-items:center;justify-content:center;font-size:18px;">↩️</div>
+          <div style="flex:1;"><div style="font-size:13px;font-weight:700;">استرداد — مركز الخليج</div><div style="font-size:11px;color:var(--text-sub);margin-top:2px;">2 أبريل 2026 • Visa</div></div>
+          <div style="font-size:14px;font-weight:800;color:var(--green);">+5.000 د.ك</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:14px 16px;">
+          <div style="width:40px;height:40px;border-radius:12px;background:var(--p-light);display:flex;align-items:center;justify-content:center;font-size:18px;">🏥</div>
+          <div style="flex:1;"><div style="font-size:13px;font-weight:700;">عيادة النور</div><div style="font-size:11px;color:var(--text-sub);margin-top:2px;">20 مارس 2026 • KNET</div></div>
+          <div style="font-size:14px;font-weight:800;color:var(--red);">-5.000 د.ك</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFICATIONS SETTINGS -->
+<div class="screen" id="screen-notifications">
+  <div class="screen-header">
+    <button class="back-btn p-style" onclick="showScreen('profile')">‹</button>
+    <div><div class="sh-title">الإشعارات</div><div class="sh-sub">تحكم في تنبيهاتك</div></div>
+  </div>
+  <div class="scroll-content" style="padding-bottom:32px;">
+    <!-- Unread badge -->
+    <div style="margin:20px 20px 0;background:linear-gradient(135deg,var(--p-primary),#0A8A8A);border-radius:16px;padding:16px 18px;display:flex;align-items:center;gap:12px;color:#fff;">
+      <div style="font-size:28px;">🔔</div>
+      <div><div style="font-size:15px;font-weight:800;">لديك 2 إشعارات غير مقروءة</div><div style="font-size:12px;opacity:0.75;margin-top:3px;">آخر تحديث: منذ 5 دقائق</div></div>
+    </div>
+    <!-- Unread notifications -->
+    <div style="padding:16px 20px 0;">
+      <div style="font-size:12px;font-weight:700;color:var(--text-hint);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;">جديد</div>
+      <div style="background:#fff;border-radius:18px;border:1px solid rgba(13,110,110,0.08);overflow:hidden;margin-bottom:14px;">
+        <div style="display:flex;gap:12px;padding:16px;border-bottom:1px solid rgba(13,110,110,0.06);background:var(--p-light);">
+          <div style="width:44px;height:44px;border-radius:14px;background:var(--p-primary);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">📅</div>
+          <div style="flex:1;"><div style="font-size:13px;font-weight:700;">تذكير: موعدك غداً</div><div style="font-size:12px;color:var(--text-sub);margin-top:4px;line-height:1.5;">موعدك مع د. سالم العتيبي في عيادة الشفاء — الأحد 6 أبريل الساعة 10:00 ص</div><div style="font-size:11px;color:var(--p-primary);font-weight:600;margin-top:6px;">منذ ساعة</div></div>
+        </div>
+        <div style="display:flex;gap:12px;padding:16px;background:var(--p-light);">
+          <div style="width:44px;height:44px;border-radius:14px;background:#16A34A;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">✅</div>
+          <div style="flex:1;"><div style="font-size:13px;font-weight:700;">تم تأكيد حجزك</div><div style="font-size:12px;color:var(--text-sub);margin-top:4px;line-height:1.5;">تم تأكيد موعدك في مركز الخليج للقلب يوم الاثنين 7 أبريل</div><div style="font-size:11px;color:var(--p-primary);font-weight:600;margin-top:6px;">منذ 3 ساعات</div></div>
+        </div>
+      </div>
+      <div style="font-size:12px;font-weight:700;color:var(--text-hint);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;">السابقة</div>
+      <div style="background:#fff;border-radius:18px;border:1px solid rgba(13,110,110,0.08);overflow:hidden;margin-bottom:20px;">
+        <div style="display:flex;gap:12px;padding:16px;border-bottom:1px solid rgba(13,110,110,0.06);">
+          <div style="width:44px;height:44px;border-radius:14px;background:var(--red-light);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">❌</div>
+          <div style="flex:1;"><div style="font-size:13px;font-weight:700;">تم إلغاء موعدك</div><div style="font-size:12px;color:var(--text-sub);margin-top:4px;line-height:1.5;">تم إلغاء موعد 2 أبريل وسيتم استرداد 5.000 د.ك خلال 3 أيام عمل</div><div style="font-size:11px;color:var(--text-hint);font-weight:600;margin-top:6px;">2 أبريل 2026</div></div>
+        </div>
+        <div style="display:flex;gap:12px;padding:16px;">
+          <div style="width:44px;height:44px;border-radius:14px;background:var(--amber-light);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">⭐</div>
+          <div style="flex:1;"><div style="font-size:13px;font-weight:700;">قيّم زيارتك</div><div style="font-size:12px;color:var(--text-sub);margin-top:4px;line-height:1.5;">كيف كانت تجربتك مع عيادة النور للعيون؟ شاركنا رأيك</div><div style="font-size:11px;color:var(--text-hint);font-weight:600;margin-top:6px;">20 مارس 2026</div></div>
+        </div>
+      </div>
+      <!-- Notification preferences -->
+      <div style="font-size:12px;font-weight:700;color:var(--text-hint);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;">إعدادات التنبيهات</div>
+      <div style="background:#fff;border-radius:18px;border:1px solid rgba(13,110,110,0.08);overflow:hidden;">
+        <div style="display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid rgba(13,110,110,0.06);gap:12px;">
+          <div style="flex:1;"><div style="font-size:14px;font-weight:600;">تذكير المواعيد</div><div style="font-size:12px;color:var(--text-sub);margin-top:2px;">قبل الموعد بساعة</div></div>
+          <div class="si-toggle" onclick="this.classList.toggle('off')"></div>
+        </div>
+        <div style="display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid rgba(13,110,110,0.06);gap:12px;">
+          <div style="flex:1;"><div style="font-size:14px;font-weight:600;">تأكيد الحجوزات</div><div style="font-size:12px;color:var(--text-sub);margin-top:2px;">عند تأكيد الموعد</div></div>
+          <div class="si-toggle" onclick="this.classList.toggle('off')"></div>
+        </div>
+        <div style="display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid rgba(13,110,110,0.06);gap:12px;">
+          <div style="flex:1;"><div style="font-size:14px;font-weight:600;">عروض وتخفيضات</div><div style="font-size:12px;color:var(--text-sub);margin-top:2px;">عروض العيادات القريبة</div></div>
+          <div class="si-toggle off" onclick="this.classList.toggle('off')"></div>
+        </div>
+        <div style="display:flex;align-items:center;padding:14px 16px;gap:12px;">
+          <div style="flex:1;"><div style="font-size:14px;font-weight:600;">الاسترداد والمدفوعات</div><div style="font-size:12px;color:var(--text-sub);margin-top:2px;">تأكيد العمليات المالية</div></div>
+          <div class="si-toggle" onclick="this.classList.toggle('off')"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SECURITY & PRIVACY -->
+<div class="screen" id="screen-security">
+  <div class="screen-header">
+    <button class="back-btn p-style" onclick="showScreen('profile')">‹</button>
+    <div><div class="sh-title">الأمان والخصوصية</div><div class="sh-sub">حماية حسابك وبياناتك</div></div>
+  </div>
+  <div class="scroll-content" style="padding-bottom:32px;">
+    <div style="padding:20px 20px 0;">
+      <!-- Security score -->
+      <div style="background:linear-gradient(135deg,var(--p-primary),#0A8A8A);border-radius:18px;padding:20px;color:#fff;margin-bottom:20px;">
+        <div style="font-size:12px;opacity:0.8;margin-bottom:8px;">مستوى الأمان</div>
+        <div style="display:flex;align-items:center;gap:16px;">
+          <div style="font-size:42px;font-weight:900;">85%</div>
+          <div><div style="font-size:15px;font-weight:700;">جيد جداً</div><div style="font-size:12px;opacity:0.75;margin-top:4px;">فعّل المصادقة الثنائية لرفع المستوى</div></div>
+        </div>
+        <div style="height:6px;background:rgba(255,255,255,0.25);border-radius:50px;margin-top:16px;overflow:hidden;">
+          <div style="width:85%;height:100%;background:#fff;border-radius:50px;"></div>
+        </div>
+      </div>
+      <div style="background:#fff;border-radius:18px;border:1px solid rgba(13,110,110,0.08);overflow:hidden;margin-bottom:14px;">
+        <div style="display:flex;align-items:center;padding:14px 16px;gap:12px;border-bottom:1px solid rgba(13,110,110,0.06);cursor:pointer;" onclick="showToast('🔑 تغيير رمز الدخول')">
+          <div style="width:38px;height:38px;border-radius:12px;background:#E6F7F5;display:flex;align-items:center;justify-content:center;font-size:18px;">🔑</div>
+          <div style="flex:1;"><div style="font-size:14px;font-weight:600;">تغيير رقم الجوال</div><div style="font-size:12px;color:var(--text-sub);margin-top:2px;">+965 9123 ••••</div></div>
+          <div style="color:var(--text-hint);font-size:18px;">›</div>
+        </div>
+        <div style="display:flex;align-items:center;padding:14px 16px;gap:12px;border-bottom:1px solid rgba(13,110,110,0.06);">
+          <div style="width:38px;height:38px;border-radius:12px;background:#EFF6FF;display:flex;align-items:center;justify-content:center;font-size:18px;">🛡️</div>
+          <div style="flex:1;"><div style="font-size:14px;font-weight:600;">المصادقة الثنائية</div><div style="font-size:12px;color:var(--text-sub);margin-top:2px;">OTP عند كل تسجيل دخول</div></div>
+          <div class="si-toggle" onclick="this.classList.toggle('off')"></div>
+        </div>
+        <div style="display:flex;align-items:center;padding:14px 16px;gap:12px;border-bottom:1px solid rgba(13,110,110,0.06);">
+          <div style="width:38px;height:38px;border-radius:12px;background:#F0FDF4;display:flex;align-items:center;justify-content:center;font-size:18px;">👆</div>
+          <div style="flex:1;"><div style="font-size:14px;font-weight:600;">بصمة الإصبع / Face ID</div><div style="font-size:12px;color:var(--text-sub);margin-top:2px;">تسجيل دخول سريع</div></div>
+          <div class="si-toggle off" onclick="this.classList.toggle('off')"></div>
+        </div>
+        <div style="display:flex;align-items:center;padding:14px 16px;gap:12px;">
+          <div style="width:38px;height:38px;border-radius:12px;background:#FFFBEB;display:flex;align-items:center;justify-content:center;font-size:18px;">📱</div>
+          <div style="flex:1;"><div style="font-size:14px;font-weight:600;">الأجهزة المرتبطة</div><div style="font-size:12px;color:var(--text-sub);margin-top:2px;">iPhone 15 Pro • iPad</div></div>
+          <div style="color:var(--text-hint);font-size:18px;">›</div>
+        </div>
+      </div>
+      <div style="background:#fff;border-radius:18px;border:1px solid rgba(13,110,110,0.08);overflow:hidden;margin-bottom:14px;">
+        <div style="display:flex;align-items:center;padding:14px 16px;gap:12px;border-bottom:1px solid rgba(13,110,110,0.06);">
+          <div style="width:38px;height:38px;border-radius:12px;background:#E6F7F5;display:flex;align-items:center;justify-content:center;font-size:18px;">🔒</div>
+          <div style="flex:1;"><div style="font-size:14px;font-weight:600;">خصوصية البيانات</div><div style="font-size:12px;color:var(--text-sub);margin-top:2px;">من يرى معلوماتي الطبية</div></div>
+          <div style="color:var(--text-hint);font-size:18px;">›</div>
+        </div>
+        <div style="display:flex;align-items:center;padding:14px 16px;gap:12px;">
+          <div style="width:38px;height:38px;border-radius:12px;background:#FEF2F2;display:flex;align-items:center;justify-content:center;font-size:18px;">🗑️</div>
+          <div style="flex:1;"><div style="font-size:14px;font-weight:600;color:var(--red);">حذف الحساب</div><div style="font-size:12px;color:var(--text-sub);margin-top:2px;">سيتم حذف جميع بياناتك</div></div>
+          <div style="color:var(--text-hint);font-size:18px;">›</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SUPPORT -->
+<div class="screen" id="screen-support">
+  <div class="screen-header">
+    <button class="back-btn p-style" onclick="showScreen('profile')">‹</button>
+    <div><div class="sh-title">تواصل معنا</div><div class="sh-sub">نحن هنا لمساعدتك</div></div>
+  </div>
+  <div class="scroll-content" style="padding-bottom:32px;">
+    <div style="padding:20px 20px 0;">
+      <!-- Hero -->
+      <div style="background:linear-gradient(135deg,var(--p-primary),#0A8A8A);border-radius:18px;padding:24px;text-align:center;color:#fff;margin-bottom:20px;">
+        <div style="font-size:48px;margin-bottom:12px;">💬</div>
+        <div style="font-size:17px;font-weight:800;">كيف يمكننا مساعدتك؟</div>
+        <div style="font-size:13px;opacity:0.75;margin-top:6px;line-height:1.6;">فريق الدعم متاح ٧ أيام في الأسبوع<br>من الساعة 8 ص حتى 10 م</div>
+      </div>
+      <!-- Contact channels -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;">
+        <button onclick="showToast('📞 جارٍ الاتصال بالدعم...')" style="background:#fff;border:1.5px solid var(--border);border-radius:18px;padding:20px 12px;cursor:pointer;font-family:'Cairo',sans-serif;transition:all 0.18s;" onmouseover="this.style.borderColor='var(--p-primary)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="font-size:28px;margin-bottom:8px;">📞</div>
+          <div style="font-size:13px;font-weight:700;color:var(--text);">اتصال مباشر</div>
+          <div style="font-size:11px;color:var(--text-sub);margin-top:3px;">الرد الفوري</div>
+        </button>
+        <button onclick="showToast('💬 جارٍ فتح المحادثة...')" style="background:#fff;border:1.5px solid var(--border);border-radius:18px;padding:20px 12px;cursor:pointer;font-family:'Cairo',sans-serif;transition:all 0.18s;" onmouseover="this.style.borderColor='var(--p-primary)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="font-size:28px;margin-bottom:8px;">💬</div>
+          <div style="font-size:13px;font-weight:700;color:var(--text);">محادثة فورية</div>
+          <div style="font-size:11px;color:var(--text-sub);margin-top:3px;">رد خلال دقائق</div>
+        </button>
+        <button onclick="showToast('📧 جارٍ فتح البريد...')" style="background:#fff;border:1.5px solid var(--border);border-radius:18px;padding:20px 12px;cursor:pointer;font-family:'Cairo',sans-serif;transition:all 0.18s;" onmouseover="this.style.borderColor='var(--p-primary)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="font-size:28px;margin-bottom:8px;">📧</div>
+          <div style="font-size:13px;font-weight:700;color:var(--text);">البريد الإلكتروني</div>
+          <div style="font-size:11px;color:var(--text-sub);margin-top:3px;">خلال 24 ساعة</div>
+        </button>
+        <button onclick="showToast('🐦 جارٍ فتح واتساب...')" style="background:#fff;border:1.5px solid var(--border);border-radius:18px;padding:20px 12px;cursor:pointer;font-family:'Cairo',sans-serif;transition:all 0.18s;" onmouseover="this.style.borderColor='var(--p-primary)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="font-size:28px;margin-bottom:8px;">💚</div>
+          <div style="font-size:13px;font-weight:700;color:var(--text);">واتساب</div>
+          <div style="font-size:11px;color:var(--text-sub);margin-top:3px;">+965 XXXX XXXX</div>
+        </button>
+      </div>
+      <!-- FAQ -->
+      <div style="font-size:12px;font-weight:700;color:var(--text-hint);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;">الأسئلة الشائعة</div>
+      <div style="background:#fff;border-radius:18px;border:1px solid rgba(13,110,110,0.08);overflow:hidden;">
+        <div style="padding:14px 16px;border-bottom:1px solid rgba(13,110,110,0.06);cursor:pointer;display:flex;align-items:center;gap:10px;" onclick="showToast('📖 جارٍ فتح المقال...')">
+          <div style="flex:1;font-size:13px;font-weight:600;">كيف أسترد مبلغ الضمان؟</div><div style="color:var(--text-hint);font-size:18px;">›</div>
+        </div>
+        <div style="padding:14px 16px;border-bottom:1px solid rgba(13,110,110,0.06);cursor:pointer;display:flex;align-items:center;gap:10px;" onclick="showToast('📖 جارٍ فتح المقال...')">
+          <div style="flex:1;font-size:13px;font-weight:600;">كيف ألغي موعدي؟</div><div style="color:var(--text-hint);font-size:18px;">›</div>
+        </div>
+        <div style="padding:14px 16px;border-bottom:1px solid rgba(13,110,110,0.06);cursor:pointer;display:flex;align-items:center;gap:10px;" onclick="showToast('📖 جارٍ فتح المقال...')">
+          <div style="flex:1;font-size:13px;font-weight:600;">كيف أضيف بطاقة دفع؟</div><div style="color:var(--text-hint);font-size:18px;">›</div>
+        </div>
+        <div style="padding:14px 16px;cursor:pointer;display:flex;align-items:center;gap:10px;" onclick="showToast('📖 جارٍ فتح المقال...')">
+          <div style="flex:1;font-size:13px;font-weight:600;">ماذا يحدث لو تأخرت؟</div><div style="color:var(--text-hint);font-size:18px;">›</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     CLINIC SUB-SCREENS
+══════════════════════════════════════════════ -->
+
+<!-- CLINIC: EDIT INFO -->
+<div class="screen" id="screen-clinic-edit-info">
+  <div class="screen-header" style="background:linear-gradient(135deg,var(--c-primary),#2A52B0);">
+    <button class="back-btn" onclick="showScreen('clinic-settings')" style="background:rgba(255,255,255,0.2);border-color:rgba(255,255,255,0.3);color:#fff;">‹</button>
+    <div><div class="sh-title" style="color:#fff;">تعديل معلومات العيادة</div><div class="sh-sub" style="color:rgba(255,255,255,0.7);">البيانات الأساسية</div></div>
+  </div>
+  <div class="scroll-content" style="padding-bottom:32px;">
+    <div style="padding:20px 20px 0;">
+      <!-- Logo upload -->
+      <div style="display:flex;justify-content:center;margin-bottom:20px;">
+        <div style="position:relative;">
+          <div style="width:90px;height:90px;border-radius:24px;background:linear-gradient(135deg,var(--c-primary),var(--c-accent));display:flex;align-items:center;justify-content:center;font-size:38px;border:3px solid rgba(30,58,138,0.15);">🏥</div>
+          <div style="position:absolute;bottom:-4px;left:-4px;width:30px;height:30px;border-radius:50%;background:var(--c-primary);display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;border:2px solid #fff;">✏️</div>
+        </div>
+      </div>
+      <div style="background:#fff;border-radius:18px;border:1px solid rgba(30,58,138,0.08);overflow:hidden;margin-bottom:14px;">
+        <div style="padding:6px 16px 0;font-size:11px;font-weight:700;color:var(--text-hint);text-transform:uppercase;letter-spacing:0.8px;">معلومات أساسية</div>
+        <div class="edit-field"><div class="edit-field-label">اسم العيادة</div><input class="edit-field-input" value="عيادة الشفاء التخصصية" style="border-color:rgba(30,58,138,0.15);"></div>
+        <div class="edit-field"><div class="edit-field-label">التخصص الرئيسي</div><input class="edit-field-input" value="أسنان" style="border-color:rgba(30,58,138,0.15);"></div>
+        <div class="edit-field"><div class="edit-field-label">رقم التواصل</div><input class="edit-field-input" type="tel" value="+965 2222 XXXX" style="direction:ltr;text-align:right;border-color:rgba(30,58,138,0.15);"></div>
+        <div class="edit-field"><div class="edit-field-label">البريد الإلكتروني</div><input class="edit-field-input" type="email" value="info@alshifa.com.kw" style="direction:ltr;text-align:right;border-color:rgba(30,58,138,0.15);"></div>
+      </div>
+      <div style="background:#fff;border-radius:18px;border:1px solid rgba(30,58,138,0.08);overflow:hidden;margin-bottom:14px;">
+        <div style="padding:6px 16px 0;font-size:11px;font-weight:700;color:var(--text-hint);text-transform:uppercase;letter-spacing:0.8px;">الموقع</div>
+        <div class="edit-field"><div class="edit-field-label">المنطقة</div>
+          <select class="edit-field-select" style="border-color:rgba(30,58,138,0.15);">
+            <option selected>السالمية</option><option>حولي</option><option>الجابرية</option><option>الكويت</option><option>الفروانية</option>
+          </select>
+        </div>
+        <div class="edit-field"><div class="edit-field-label">تفاصيل العنوان</div><input class="edit-field-input" value="شارع الخليج، بناية 14، الدور 3" style="border-color:rgba(30,58,138,0.15);"></div>
+      </div>
+      <button onclick="showScreen('clinic-settings');showToast('✅ تم حفظ معلومات العيادة')" style="width:100%;padding:16px;border-radius:50px;background:var(--c-primary);color:#fff;border:none;font-size:16px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;margin-bottom:28px;">💾 حفظ التغييرات</button>
+    </div>
+  </div>
+</div>
+
+<!-- CLINIC: WORK HOURS -->
+<div class="screen" id="screen-clinic-hours">
+  <div class="screen-header" style="background:linear-gradient(135deg,var(--c-primary),#2A52B0);">
+    <button class="back-btn" onclick="showScreen('clinic-settings')" style="background:rgba(255,255,255,0.2);border-color:rgba(255,255,255,0.3);color:#fff;">‹</button>
+    <div><div class="sh-title" style="color:#fff;">ساعات العمل</div><div class="sh-sub" style="color:rgba(255,255,255,0.7);">أوقات الدوام وأيام الإجازة</div></div>
+  </div>
+  <div class="scroll-content" style="padding-bottom:32px;">
+    <div style="padding:20px 20px 0;">
+      <!-- Accept toggle -->
+      <div style="background:#fff;border-radius:18px;border:1px solid rgba(30,58,138,0.08);padding:16px 18px;display:flex;align-items:center;gap:14px;margin-bottom:14px;">
+        <div style="width:46px;height:46px;border-radius:14px;background:var(--green-light);display:flex;align-items:center;justify-content:center;font-size:22px;">✅</div>
+        <div style="flex:1;"><div style="font-size:15px;font-weight:700;">قبول المواعيد الجديدة</div><div style="font-size:12px;color:var(--text-sub);margin-top:2px;">المرضى يمكنهم الحجز الآن</div></div>
+        <div class="si-toggle" onclick="this.classList.toggle('off')"></div>
+      </div>
+      <!-- Days -->
+      <div style="font-size:12px;font-weight:700;color:var(--text-hint);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;">أيام العمل</div>
+      <div style="background:#fff;border-radius:18px;border:1px solid rgba(30,58,138,0.08);overflow:hidden;margin-bottom:14px;">
+        <div id="days-config"></div>
+      </div>
+      <!-- Session duration -->
+      <div style="font-size:12px;font-weight:700;color:var(--text-hint);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;">مدة الجلسة</div>
+      <div style="background:#fff;border-radius:18px;border:1px solid rgba(30,58,138,0.08);padding:16px 18px;display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+        <div style="font-size:20px;">⏱</div>
+        <div style="flex:1;font-size:14px;font-weight:600;">مدة كل موعد</div>
+        <select style="border:1.5px solid rgba(30,58,138,0.15);border-radius:10px;padding:8px 12px;font-family:'Cairo',sans-serif;font-size:14px;background:var(--bg);outline:none;">
+          <option>30 دقيقة</option><option selected>45 دقيقة</option><option>60 دقيقة</option>
+        </select>
+      </div>
+      <button onclick="showScreen('clinic-settings');showToast('✅ تم حفظ ساعات العمل')" style="width:100%;padding:16px;border-radius:50px;background:var(--c-primary);color:#fff;border:none;font-size:16px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;margin-bottom:28px;">💾 حفظ</button>
+    </div>
+  </div>
+</div>
+
+<!-- CLINIC: ADD DOCTOR -->
+<div class="screen" id="screen-add-doctor">
+  <div class="screen-header" style="background:linear-gradient(135deg,var(--c-primary),#2A52B0);">
+    <button class="back-btn" onclick="showScreen('clinic-settings')" style="background:rgba(255,255,255,0.2);border-color:rgba(255,255,255,0.3);color:#fff;">‹</button>
+    <div><div class="sh-title" style="color:#fff;">إضافة طبيب</div><div class="sh-sub" style="color:rgba(255,255,255,0.7);">أضف طبيب جديد للعيادة</div></div>
+  </div>
+  <div class="scroll-content" style="padding-bottom:32px;">
+    <div style="padding:20px;">
+      <!-- Existing doctors -->
+      <div style="font-size:12px;font-weight:700;color:var(--text-hint);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;">الأطباء الحاليون</div>
+      <div style="background:#fff;border-radius:18px;border:1px solid rgba(30,58,138,0.08);overflow:hidden;margin-bottom:20px;">
+        <div style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid rgba(30,58,138,0.06);">
+          <div style="width:46px;height:46px;border-radius:50%;background:var(--c-light);display:flex;align-items:center;justify-content:center;font-size:22px;">👨‍⚕️</div>
+          <div style="flex:1;"><div style="font-size:14px;font-weight:700;">د. سالم العتيبي</div><div style="font-size:12px;color:var(--text-sub);margin-top:2px;">أسنان تجميلية • فعّال</div></div>
+          <button style="background:var(--red-light);color:var(--red);border:none;border-radius:50px;padding:6px 14px;font-size:12px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;" onclick="showToast('⚠️ تم تعطيل الطبيب')">تعطيل</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:14px 16px;">
+          <div style="width:46px;height:46px;border-radius:50%;background:var(--c-light);display:flex;align-items:center;justify-content:center;font-size:22px;">👩‍⚕️</div>
+          <div style="flex:1;"><div style="font-size:14px;font-weight:700;">د. نورة المطيري</div><div style="font-size:12px;color:var(--text-sub);margin-top:2px;">تقويم الأسنان • فعّالة</div></div>
+          <button style="background:var(--red-light);color:var(--red);border:none;border-radius:50px;padding:6px 14px;font-size:12px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;" onclick="showToast('⚠️ تم تعطيل الطبيبة')">تعطيل</button>
+        </div>
+      </div>
+      <!-- Add form -->
+      <div style="font-size:12px;font-weight:700;color:var(--text-hint);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;">بيانات الطبيب الجديد</div>
+      <div style="background:#fff;border-radius:18px;border:1px solid rgba(30,58,138,0.08);overflow:hidden;margin-bottom:14px;">
+        <div class="edit-field"><div class="edit-field-label">الاسم الكامل</div><input class="edit-field-input" placeholder="د. اسم الطبيب..." style="border-color:rgba(30,58,138,0.15);"></div>
+        <div class="edit-field"><div class="edit-field-label">التخصص</div>
+          <select class="edit-field-select" style="border-color:rgba(30,58,138,0.15);">
+            <option>أسنان عامة</option><option>أسنان تجميلية</option><option>تقويم أسنان</option><option>جراحة فم</option><option>أطفال</option>
+          </select>
+        </div>
+        <div class="edit-field"><div class="edit-field-label">رقم الترخيص</div><input class="edit-field-input" placeholder="رقم ترخيص وزارة الصحة..." style="border-color:rgba(30,58,138,0.15);direction:ltr;text-align:right;"></div>
+        <div class="edit-field"><div class="edit-field-label">رقم الجوال</div><input class="edit-field-input" type="tel" placeholder="+965 XXXX XXXX" style="border-color:rgba(30,58,138,0.15);direction:ltr;text-align:right;"></div>
+      </div>
+      <button onclick="showScreen('clinic-settings');showToast('✅ تم إضافة الطبيب بنجاح')" style="width:100%;padding:16px;border-radius:50px;background:var(--c-primary);color:#fff;border:none;font-size:16px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;margin-bottom:28px;">➕ إضافة الطبيب</button>
+    </div>
+  </div>
+</div>
+
+<!-- CLINIC: SUBSCRIPTION -->
+<div class="screen" id="screen-clinic-subscription">
+  <div class="screen-header" style="background:linear-gradient(135deg,var(--c-primary),#2A52B0);">
+    <button class="back-btn" onclick="showScreen('clinic-settings')" style="background:rgba(255,255,255,0.2);border-color:rgba(255,255,255,0.3);color:#fff;">‹</button>
+    <div><div class="sh-title" style="color:#fff;">الاشتراك والباقات</div><div class="sh-sub" style="color:rgba(255,255,255,0.7);">إدارة باقتك الحالية</div></div>
+  </div>
+  <div class="scroll-content" style="padding-bottom:32px;">
+    <div style="padding:20px 20px 0;">
+      <!-- Current plan -->
+      <div style="background:linear-gradient(135deg,#D97706,#F59E0B);border-radius:20px;padding:22px;color:#fff;margin-bottom:20px;position:relative;overflow:hidden;">
+        <div style="position:absolute;top:-30px;left:-30px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,0.08);"></div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;position:relative;">
+          <div><div style="font-size:12px;opacity:0.8;font-weight:600;">باقتك الحالية</div><div style="font-size:24px;font-weight:900;margin-top:4px;">💎 مميز</div></div>
+          <div style="background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.3);padding:5px 14px;border-radius:20px;font-size:12px;font-weight:700;">فعّالة ✓</div>
+        </div>
+        <div style="margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.2);display:flex;justify-content:space-between;position:relative;">
+          <div><div style="font-size:11px;opacity:0.75;">التجديد التالي</div><div style="font-size:14px;font-weight:800;margin-top:2px;">1 مايو 2026</div></div>
+          <div><div style="font-size:11px;opacity:0.75;">الرسوم الشهرية</div><div style="font-size:14px;font-weight:800;margin-top:2px;">25.000 د.ك</div></div>
+          <div><div style="font-size:11px;opacity:0.75;">المرضى هذا الشهر</div><div style="font-size:14px;font-weight:800;margin-top:2px;">87 مريض</div></div>
+        </div>
+      </div>
+      <!-- Plan features -->
+      <div style="background:#fff;border-radius:18px;border:1px solid rgba(30,58,138,0.08);padding:18px;margin-bottom:14px;">
+        <div style="font-size:14px;font-weight:700;margin-bottom:14px;">مميزات باقتك</div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;align-items:center;gap:10px;font-size:13px;"><span style="color:var(--green);">✓</span> حجوزات غير محدودة</div>
+          <div style="display:flex;align-items:center;gap:10px;font-size:13px;"><span style="color:var(--green);">✓</span> لوحة تحكم كاملة</div>
+          <div style="display:flex;align-items:center;gap:10px;font-size:13px;"><span style="color:var(--green);">✓</span> تقارير شهرية</div>
+          <div style="display:flex;align-items:center;gap:10px;font-size:13px;"><span style="color:var(--green);">✓</span> إشعارات SMS للمرضى</div>
+          <div style="display:flex;align-items:center;gap:10px;font-size:13px;"><span style="color:var(--green);">✓</span> دعم فني أولوية</div>
+          <div style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-hint);"><span>○</span> صفحة عيادة مميزة (بلاتيني)</div>
+          <div style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-hint);"><span>○</span> API integration (بلاتيني)</div>
+        </div>
+      </div>
+      <!-- Upgrade CTA -->
+      <div style="background:linear-gradient(135deg,var(--c-primary),var(--c-accent));border-radius:18px;padding:20px;color:#fff;margin-bottom:14px;display:flex;align-items:center;gap:14px;">
+        <div style="font-size:32px;">🚀</div>
+        <div style="flex:1;"><div style="font-size:15px;font-weight:800;">ترقية لبلاتيني</div><div style="font-size:12px;opacity:0.8;margin-top:4px;line-height:1.5;">ظهور مميز في نتائج البحث وصفحة عيادة احترافية</div></div>
+        <button onclick="showToast('🔜 سيتم التواصل معك قريباً')" style="background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.35);color:#fff;padding:8px 16px;border-radius:20px;font-size:12px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;white-space:nowrap;">ترقية</button>
+      </div>
+      <button onclick="showToast('🔜 سيتم التواصل معك قريباً')" style="width:100%;padding:14px;border-radius:50px;background:var(--red-light);color:var(--red);border:none;font-size:14px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;margin-bottom:28px;">إلغاء الاشتراك</button>
+    </div>
+  </div>
+</div>
+
+<!-- CLINIC: REPORTS -->
+<div class="screen" id="screen-clinic-reports">
+  <div class="screen-header" style="background:linear-gradient(135deg,var(--c-primary),#2A52B0);">
+    <button class="back-btn" onclick="showScreen('clinic-settings')" style="background:rgba(255,255,255,0.2);border-color:rgba(255,255,255,0.3);color:#fff;">‹</button>
+    <div><div class="sh-title" style="color:#fff;">التقارير والإحصائيات</div><div class="sh-sub" style="color:rgba(255,255,255,0.7);">أداء عيادتك هذا الشهر</div></div>
+  </div>
+  <div class="scroll-content" style="padding-bottom:32px;">
+    <div style="padding:20px 20px 0;">
+      <!-- Month filter -->
+      <div style="display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:16px;">
+        <button onclick="selectReportPeriod(this)" style="padding:8px 18px;border-radius:50px;background:var(--c-primary);color:#fff;border:none;font-size:12px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;white-space:nowrap;">أبريل 2026</button>
+        <button onclick="selectReportPeriod(this)" style="padding:8px 18px;border-radius:50px;background:#fff;color:var(--text-sub);border:1.5px solid var(--border);font-size:12px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;white-space:nowrap;">مارس 2026</button>
+        <button onclick="selectReportPeriod(this)" style="padding:8px 18px;border-radius:50px;background:#fff;color:var(--text-sub);border:1.5px solid var(--border);font-size:12px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;white-space:nowrap;">فبراير 2026</button>
+      </div>
+      <!-- KPI cards -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+        <div style="background:#fff;border-radius:16px;border:1px solid rgba(30,58,138,0.08);padding:16px;">
+          <div style="font-size:11px;color:var(--text-sub);font-weight:600;">إجمالي المواعيد</div>
+          <div style="font-size:28px;font-weight:900;color:var(--c-primary);margin-top:6px;">87</div>
+          <div style="font-size:11px;color:var(--green);font-weight:700;margin-top:4px;">▲ 12% عن الشهر</div>
+        </div>
+        <div style="background:#fff;border-radius:16px;border:1px solid rgba(30,58,138,0.08);padding:16px;">
+          <div style="font-size:11px;color:var(--text-sub);font-weight:600;">نسبة الإتمام</div>
+          <div style="font-size:28px;font-weight:900;color:var(--green);margin-top:6px;">91%</div>
+          <div style="font-size:11px;color:var(--green);font-weight:700;margin-top:4px;">▲ 3% عن الشهر</div>
+        </div>
+        <div style="background:#fff;border-radius:16px;border:1px solid rgba(30,58,138,0.08);padding:16px;">
+          <div style="font-size:11px;color:var(--text-sub);font-weight:600;">مرضى جدد</div>
+          <div style="font-size:28px;font-weight:900;color:var(--amber);margin-top:6px;">24</div>
+          <div style="font-size:11px;color:var(--red);font-weight:700;margin-top:4px;">▼ 5% عن الشهر</div>
+        </div>
+        <div style="background:#fff;border-radius:16px;border:1px solid rgba(30,58,138,0.08);padding:16px;">
+          <div style="font-size:11px;color:var(--text-sub);font-weight:600;">الإلغاءات</div>
+          <div style="font-size:28px;font-weight:900;color:var(--red);margin-top:6px;">8</div>
+          <div style="font-size:11px;color:var(--green);font-weight:700;margin-top:4px;">▲ تحسّن 2%</div>
+        </div>
+      </div>
+      <!-- Chart placeholder -->
+      <div style="background:#fff;border-radius:18px;border:1px solid rgba(30,58,138,0.08);padding:18px;margin-bottom:14px;">
+        <div style="font-size:14px;font-weight:700;margin-bottom:14px;">المواعيد اليومية — أبريل</div>
+        <div style="display:flex;align-items:flex-end;gap:6px;height:80px;">
+          <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
+            <div style="width:100%;background:var(--c-light);border-radius:6px;height:40px;position:relative;overflow:hidden;"><div style="position:absolute;bottom:0;left:0;right:0;background:var(--c-primary);border-radius:6px;height:60%;"></div></div>
+            <div style="font-size:9px;color:var(--text-hint);">أحد</div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
+            <div style="width:100%;background:var(--c-light);border-radius:6px;height:40px;position:relative;overflow:hidden;"><div style="position:absolute;bottom:0;left:0;right:0;background:var(--c-primary);border-radius:6px;height:80%;"></div></div>
+            <div style="font-size:9px;color:var(--text-hint);">اثنين</div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
+            <div style="width:100%;background:var(--c-light);border-radius:6px;height:40px;position:relative;overflow:hidden;"><div style="position:absolute;bottom:0;left:0;right:0;background:var(--c-primary);border-radius:6px;height:50%;"></div></div>
+            <div style="font-size:9px;color:var(--text-hint);">ثلاثاء</div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
+            <div style="width:100%;background:var(--c-light);border-radius:6px;height:40px;position:relative;overflow:hidden;"><div style="position:absolute;bottom:0;left:0;right:0;background:var(--c-primary);border-radius:6px;height:100%;"></div></div>
+            <div style="font-size:9px;color:var(--text-hint);">أربعاء</div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
+            <div style="width:100%;background:var(--c-light);border-radius:6px;height:40px;position:relative;overflow:hidden;"><div style="position:absolute;bottom:0;left:0;right:0;background:var(--c-primary);border-radius:6px;height:70%;"></div></div>
+            <div style="font-size:9px;color:var(--text-hint);">خميس</div>
+          </div>
+        </div>
+      </div>
+      <!-- Top doctors -->
+      <div style="background:#fff;border-radius:18px;border:1px solid rgba(30,58,138,0.08);padding:18px;margin-bottom:14px;">
+        <div style="font-size:14px;font-weight:700;margin-bottom:14px;">الأطباء الأعلى أداءً</div>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+          <div style="width:38px;height:38px;border-radius:50%;background:var(--c-light);display:flex;align-items:center;justify-content:center;font-size:18px;">👨‍⚕️</div>
+          <div style="flex:1;"><div style="font-size:13px;font-weight:700;">د. سالم العتيبي</div>
+            <div style="height:6px;background:var(--c-light);border-radius:50px;margin-top:6px;overflow:hidden;"><div style="width:75%;height:100%;background:var(--c-primary);border-radius:50px;"></div></div>
+          </div>
+          <div style="font-size:13px;font-weight:800;color:var(--c-primary);">42</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div style="width:38px;height:38px;border-radius:50%;background:var(--c-light);display:flex;align-items:center;justify-content:center;font-size:18px;">👩‍⚕️</div>
+          <div style="flex:1;"><div style="font-size:13px;font-weight:700;">د. نورة المطيري</div>
+            <div style="height:6px;background:var(--c-light);border-radius:50px;margin-top:6px;overflow:hidden;"><div style="width:52%;height:100%;background:var(--c-accent);border-radius:50px;"></div></div>
+          </div>
+          <div style="font-size:13px;font-weight:800;color:var(--c-accent);">29</div>
+        </div>
+      </div>
+      <button onclick="showToast('📄 جارٍ تصدير التقرير...')" style="width:100%;padding:15px;border-radius:50px;background:var(--c-light);color:var(--c-primary);border:none;font-size:15px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;margin-bottom:28px;">📥 تصدير التقرير PDF</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- CLINIC: EDIT DOCTOR -->
+<div class="screen" id="screen-edit-doctor">
+  <div class="scroll-content" style="padding-bottom:32px;">
+    <div style="background:linear-gradient(135deg,var(--c-primary),#2A52B0);padding:20px 20px 30px;">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+        <button class="back-btn" onclick="showScreen('clinic-settings')" style="background:rgba(255,255,255,0.2);border-color:rgba(255,255,255,0.3);color:#fff;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;flex-shrink:0;">‹</button>
+        <div>
+          <div style="font-size:18px;font-weight:800;color:#fff;" id="edit-doc-title">تعديل بيانات الطبيب</div>
+          <div style="font-size:13px;color:rgba(255,255,255,0.65);margin-top:2px;" id="edit-doc-subtitle">د. سالم العتيبي</div>
+        </div>
+      </div>
+      <!-- Doctor avatar -->
+      <div style="display:flex;justify-content:center;">
+        <div style="position:relative;">
+          <div id="edit-doc-avatar" style="width:80px;height:80px;border-radius:50%;background:rgba(255,255,255,0.2);border:3px solid rgba(255,255,255,0.4);display:flex;align-items:center;justify-content:center;font-size:36px;">👨‍⚕️</div>
+          <div style="position:absolute;bottom:0;left:0;width:26px;height:26px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.15);">✏️</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Status toggle -->
+    <div style="display:flex;align-items:center;gap:14px;background:#fff;margin:16px 20px 0;padding:16px 18px;border-radius:18px;border:1px solid rgba(30,58,138,0.08);box-shadow:0 2px 10px rgba(30,58,138,0.05);">
+      <div id="edit-doc-status-icon" style="font-size:22px;">✅</div>
+      <div style="flex:1;">
+        <div style="font-size:14px;font-weight:700;" id="edit-doc-status-label">فعّال — يستقبل مرضى</div>
+        <div style="font-size:12px;color:var(--text-sub);margin-top:2px;">حالة الطبيب في العيادة</div>
+      </div>
+      <div class="si-toggle" id="edit-doc-toggle" onclick="toggleDocStatus()"></div>
+    </div>
+
+    <!-- Doctor info form -->
+    <div style="margin:14px 20px 0;background:#fff;border-radius:18px;border:1px solid rgba(30,58,138,0.08);overflow:hidden;">
+      <div style="font-size:11px;font-weight:700;color:var(--text-hint);text-transform:uppercase;letter-spacing:0.8px;padding:14px 16px 4px;">البيانات الشخصية</div>
+      <div class="edit-field">
+        <div class="edit-field-label">الاسم الكامل</div>
+        <input class="edit-field-input" id="edit-doc-name" value="د. سالم العتيبي" style="border-color:rgba(30,58,138,0.15);">
+      </div>
+      <div class="edit-field">
+        <div class="edit-field-label">التخصص</div>
+        <select class="edit-field-select" id="edit-doc-spec" style="border-color:rgba(30,58,138,0.15);">
+          <option selected>أسنان تجميلية</option>
+          <option>أسنان عامة</option>
+          <option>تقويم أسنان</option>
+          <option>جراحة فم</option>
+          <option>طب أطفال</option>
+        </select>
+      </div>
+      <div class="edit-field">
+        <div class="edit-field-label">رقم الترخيص الطبي</div>
+        <input class="edit-field-input" value="KW-MED-2019-04821" style="border-color:rgba(30,58,138,0.15);direction:ltr;text-align:right;">
+      </div>
+      <div class="edit-field" style="border-bottom:none;">
+        <div class="edit-field-label">رقم الجوال (داخلي)</div>
+        <input class="edit-field-input" type="tel" value="+965 9988 7766" style="border-color:rgba(30,58,138,0.15);direction:ltr;text-align:right;">
+      </div>
+    </div>
+
+    <!-- Working schedule -->
+    <div style="margin:14px 20px 0;background:#fff;border-radius:18px;border:1px solid rgba(30,58,138,0.08);overflow:hidden;">
+      <div style="font-size:11px;font-weight:700;color:var(--text-hint);text-transform:uppercase;letter-spacing:0.8px;padding:14px 16px 4px;">جدول العمل</div>
+      <div class="edit-field">
+        <div class="edit-field-label">أيام العمل</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+          <span style="padding:5px 12px;border-radius:20px;background:var(--c-primary);color:#fff;font-size:12px;font-weight:700;cursor:pointer;">أحد</span>
+          <span style="padding:5px 12px;border-radius:20px;background:var(--c-primary);color:#fff;font-size:12px;font-weight:700;cursor:pointer;">اثنين</span>
+          <span style="padding:5px 12px;border-radius:20px;background:var(--c-primary);color:#fff;font-size:12px;font-weight:700;cursor:pointer;">ثلاثاء</span>
+          <span style="padding:5px 12px;border-radius:20px;background:var(--bg);color:var(--text-sub);font-size:12px;font-weight:700;border:1px solid var(--border);cursor:pointer;">أربعاء</span>
+          <span style="padding:5px 12px;border-radius:20px;background:var(--c-primary);color:#fff;font-size:12px;font-weight:700;cursor:pointer;">خميس</span>
+        </div>
+      </div>
+      <div class="edit-field" style="border-bottom:none;">
+        <div class="edit-field-label">ساعات العمل</div>
+        <input class="edit-field-input" value="9:00 ص – 1:00 م | 4:00 م – 8:00 م" style="border-color:rgba(30,58,138,0.15);">
+      </div>
+    </div>
+
+    <!-- Stats (read-only) -->
+    <div style="margin:14px 20px 0;background:#fff;border-radius:18px;border:1px solid rgba(30,58,138,0.08);padding:16px 18px;">
+      <div style="font-size:11px;font-weight:700;color:var(--text-hint);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:14px;">إحصائيات هذا الشهر</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;text-align:center;">
+        <div style="background:var(--c-light);border-radius:14px;padding:14px 8px;">
+          <div style="font-size:22px;font-weight:900;color:var(--c-primary);">42</div>
+          <div style="font-size:11px;color:var(--text-sub);margin-top:2px;">موعد</div>
+        </div>
+        <div style="background:var(--green-light);border-radius:14px;padding:14px 8px;">
+          <div style="font-size:22px;font-weight:900;color:var(--green);">38</div>
+          <div style="font-size:11px;color:var(--text-sub);margin-top:2px;">تم</div>
+        </div>
+        <div style="background:var(--amber-light);border-radius:14px;padding:14px 8px;">
+          <div style="font-size:22px;font-weight:900;color:var(--amber);">4.9⭐</div>
+          <div style="font-size:11px;color:var(--text-sub);margin-top:2px;">تقييم</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action buttons -->
+    <div style="padding:16px 20px 0;display:flex;flex-direction:column;gap:10px;">
+      <button onclick="showScreen('clinic-settings');showToast('✅ تم حفظ بيانات الطبيب')" style="width:100%;padding:15px;border-radius:50px;background:var(--c-primary);color:#fff;border:none;font-size:15px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;">💾 حفظ التغييرات</button>
+      <button onclick="showToast('⚠️ تم تعطيل الطبيب مؤقتاً')" style="width:100%;padding:15px;border-radius:50px;background:var(--red-light);color:var(--red);border:none;font-size:15px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;">🚫 تعطيل الطبيب مؤقتاً</button>
+    </div>
+    <div style="height:32px;"></div>
+  </div>
+</div>
+
+</div><!-- /app-wrap -->
+
+<script>
+let currentMode = 'patient';
+
+function setMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('patient-active','clinic-active'));
+  const btns = document.querySelectorAll('.mode-btn');
+  if (mode === 'patient') {
+    btns[0].classList.add('patient-active');
+    document.getElementById('patient-nav').style.display = 'flex';
+    document.getElementById('clinic-nav').style.display = 'none';
+    showScreen('patient-home');
+  } else {
+    btns[1].classList.add('clinic-active');
+    document.getElementById('patient-nav').style.display = 'none';
+    document.getElementById('clinic-nav').style.display = 'flex';
+    showScreen('clinic-dash');
+  }
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById('screen-' + id);
+  if (el) {
+    el.classList.add('active');
+    const sc = el.querySelector('.scroll-content');
+    if (sc) sc.scrollTop = 0; else el.scrollTop = 0;
+  }
+  const patIds = ['splash','usertype','login','patient-home','spec-page','clinic-detail','booking','success','my-appts','appt-detail','search','profile'];
+  const clinIds = ['usertype','clinic-login','clinic-dash','clinic-schedule','clinic-patients','clinic-patient','clinic-settings'];
+  document.querySelectorAll('#patient-nav .snav-btn').forEach(b => b.classList.remove('patient-active'));
+  document.querySelectorAll('#clinic-nav .snav-btn').forEach(b => b.classList.remove('clinic-active'));
+  const pi = patIds.indexOf(id);
+  if (pi >= 0) { const pb = document.querySelectorAll('#patient-nav .snav-btn'); if (pb[pi]) pb[pi].classList.add('patient-active'); }
+  const ci = clinIds.indexOf(id);
+  if (ci >= 0) { const cb = document.querySelectorAll('#clinic-nav .snav-btn'); if (cb[ci]) cb[ci].classList.add('clinic-active'); }
+}
+
+function selectSpec(el, specName) {
+  document.querySelectorAll('.spec-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  const icons = {'أسنان':'🦷','عيون':'👁️','قلب':'🫀','عظام':'🦴','أعصاب':'🧠','أطفال':'👶','عام':'🩺'};
+  const counts = {'أسنان':'14','عيون':'8','قلب':'6','عظام':'10','أعصاب':'5','أطفال':'9','عام':'22'};
+  document.getElementById('spec-hero-icon').textContent = icons[specName] || '🏥';
+  document.getElementById('spec-hero-name').textContent = specName;
+  document.getElementById('spec-hero-count').textContent = (counts[specName] || '12') + ' عيادة متاحة في الكويت';
+  showScreen('spec-page');
+}
+
+function openSpec(icon, name) {
+  const counts = {'أسنان':'14','عيون':'8','قلب':'6','عظام':'10','أعصاب':'5','أطفال':'9','عام':'22','تنفسية':'4','جلدية':'7','أذن وأنف':'5','مختبرات':'12','داخلية':'9'};
+  document.getElementById('spec-hero-icon').textContent = icon;
+  document.getElementById('spec-hero-name').textContent = name;
+  document.getElementById('spec-hero-count').textContent = (counts[name] || '10') + ' عيادة متاحة في الكويت';
+  showScreen('spec-page');
+}
+
+function filterSpec(el) {
+  document.querySelectorAll('.spec-filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function selectDoc(el) {
+  document.querySelectorAll('.doc-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function selectTime(el) {
+  if (el.classList.contains('taken')) return;
+  document.querySelectorAll('.time-slot').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function selectDay(el) {
+  document.querySelectorAll('.day-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function selPay(el) {
+  document.querySelectorAll('.pay-method').forEach(m => m.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function switchTab(el) {
+  document.querySelectorAll('.appt-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function switchSearchTab(el) {
+  document.querySelectorAll('.search-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function openPatient(name, doctor, time, spec, status) {
+  document.getElementById('cp-pat-name').textContent = name;
+  document.getElementById('cp-doc').textContent = doctor;
+  document.getElementById('cp-time').textContent = time + ' صباحاً';
+  document.getElementById('cp-spec').textContent = spec;
+  applyStatus(status);
+  showScreen('clinic-patient');
+}
+
+const STATUS_META = {
+  confirmed: { icon:'✅', text:'مؤكد',           bgHero:'rgba(59,130,246,0.25)',  textColor:'var(--c-primary)' },
+  pending:   { icon:'⏳', text:'بانتظار التأكيد', bgHero:'rgba(217,119,6,0.22)',   textColor:'var(--amber)' },
+  waiting:   { icon:'🚶', text:'بالعيادة الآن',  bgHero:'rgba(124,58,237,0.22)',  textColor:'#7C3AED' },
+  done:      { icon:'🎯', text:'تم بنجاح',        bgHero:'rgba(22,163,74,0.22)',   textColor:'var(--green)' },
+  cancelled: { icon:'❌', text:'ملغي',            bgHero:'rgba(220,38,38,0.22)',   textColor:'var(--red)' },
+};
+
+const STATUS_ACTIONS = {
+  // ── حالة: بانتظار التأكيد ─────────────────────────────
+  pending: [
+    { icon:'✅', text:'قبول الموعد',          cls:'cp-btn-accept',     fn:()=>applyStatus('confirmed') },
+    { icon:'📲', text:'تذكير المريض',          cls:'cp-btn-remind',     fn:()=>showToast('📲 تم إرسال تذكير للمريض') },
+    { icon:'🗓️', text:'إعادة جدولة',          cls:'cp-btn-reschedule', fn:()=>showToast('🗓️ سيتم التواصل مع المريض') },
+    { icon:'🚫', text:'رفض الطلب',            cls:'cp-btn-reject',     fn:()=>applyStatus('cancelled') },
+  ],
+  // ── حالة: مؤكد ────────────────────────────────────────
+  confirmed: [
+    { icon:'🚶', text:'وصل للعيادة',          cls:'cp-btn-arrive',     fn:()=>applyStatus('waiting') },
+    { icon:'📲', text:'تذكير قبل الموعد',     cls:'cp-btn-remind',     fn:()=>showToast('📲 تم إرسال تذكير') },
+    { icon:'🗓️', text:'إعادة جدولة',          cls:'cp-btn-reschedule', fn:()=>showToast('🗓️ سيتم تعديل الموعد') },
+    { icon:'🚫', text:'إلغاء الموعد',          cls:'cp-btn-reject',     fn:()=>applyStatus('cancelled') },
+  ],
+  // ── حالة: بالعيادة الآن ────────────────────────────────
+  waiting: [
+    { icon:'🎯', text:'إتمام الموعد',          cls:'cp-btn-done',       fn:()=>applyStatus('done') },
+    { icon:'⏳', text:'تأجيل — ازدحام',       cls:'cp-btn-remind',     fn:()=>showToast('⏳ تم تسجيل التأجيل') },
+    { icon:'🚫', text:'إلغاء الموعد',          cls:'cp-btn-reject',     fn:()=>applyStatus('cancelled') },
+  ],
+  // ── حالة: تم بنجاح ────────────────────────────────────
+  done: [
+    { icon:'🔄', text:'حجز موعد متابعة',      cls:'cp-btn-reschedule', fn:()=>showToast('🔄 سيتم إنشاء موعد متابعة') },
+    { icon:'⭐', text:'طلب تقييم',             cls:'cp-btn-remind',     fn:()=>showToast('⭐ تم إرسال طلب التقييم') },
+    { icon:'📝', text:'إضافة ملاحظة طبية',    cls:'cp-btn-note',       fn:()=>document.querySelector('.cp-note-area')?.focus() },
+  ],
+  // ── حالة: ملغي ────────────────────────────────────────
+  cancelled: [
+    { icon:'🔄', text:'إعادة تفعيل الموعد',   cls:'cp-btn-accept',     fn:()=>applyStatus('confirmed') },
+    { icon:'💸', text:'استرداد 5.000 د.ك',    cls:'cp-btn-refund',     fn:()=>showToast('💸 سيتم استرداد المبلغ خلال 3 أيام') },
+  ],
+};
+
+function applyStatus(status) {
+  const meta = STATUS_META[status];
+  if (!meta) return;
+
+  // ── CLINIC: hero pill in gradient header ──
+  const hero = document.getElementById('cp-status-hero');
+  if (hero) {
+    hero.textContent = meta.icon + ' ' + meta.text;
+    hero.style.background = meta.bgHero;
+  }
+  // ── CLINIC: inline read-only status card ──
+  const cpIcon = document.getElementById('cp-status-icon');
+  const cpText = document.getElementById('cp-status-text');
+  if (cpIcon) cpIcon.textContent = meta.icon;
+  if (cpText) { cpText.textContent = meta.text; cpText.style.color = meta.textColor; }
+
+  // ── PATIENT: appt-detail status card ──
+  const patIcon = document.getElementById('adh-status-icon');
+  const patText = document.getElementById('adh-status-text');
+  if (patIcon) patIcon.textContent = meta.icon;
+  if (patText) { patText.textContent = meta.text; patText.style.color = meta.textColor; }
+
+  // ── CLINIC: action buttons ──
+  const row    = document.getElementById('cp-actions-row');
+  const label  = document.getElementById('cp-actions-label');
+  if (row && label) {
+    const actions = STATUS_ACTIONS[status] || [];
+    row.innerHTML = '';
+    label.style.display = actions.length ? 'block' : 'none';
+    actions.forEach(a => {
+      const btn = document.createElement('button');
+      btn.className = 'cp-action-btn ' + a.cls;
+      btn.innerHTML = `<span>${a.icon}</span><span>${a.text}</span>`;
+      btn.onclick = a.fn;
+      row.appendChild(btn);
+    });
+  }
+}
+
+function switchPatientsTab(el) {
+  document.querySelectorAll('.patients-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ── CLINIC: Open edit-doctor screen with correct data ────────────────
+function openEditDoctor(name, spec, emoji, status) {
+  // Populate the edit-doctor screen with the selected doctor's data
+  const titleEl    = document.getElementById('edit-doc-title');
+  const subtitleEl = document.getElementById('edit-doc-subtitle');
+  const avatarEl   = document.getElementById('edit-doc-avatar');
+  const nameEl     = document.getElementById('edit-doc-name');
+  const specEl     = document.getElementById('edit-doc-spec');
+  const statusLabelEl = document.getElementById('edit-doc-status-label');
+  const statusIconEl  = document.getElementById('edit-doc-status-icon');
+  const toggleEl   = document.getElementById('edit-doc-toggle');
+
+  if (titleEl)    titleEl.textContent    = 'تعديل بيانات الطبيب';
+  if (subtitleEl) subtitleEl.textContent = name;
+  if (avatarEl)   avatarEl.textContent   = emoji;
+  if (nameEl)     nameEl.value           = name;
+
+  // Set specialty dropdown
+  if (specEl) {
+    for (let opt of specEl.options) {
+      if (opt.value === spec || opt.textContent === spec) {
+        opt.selected = true; break;
+      }
+    }
+  }
+
+  // Set status
+  const isActive = status === 'active';
+  if (statusLabelEl) statusLabelEl.textContent = isActive ? 'فعّال — يستقبل مرضى' : 'معطّل — لا يستقبل مرضى';
+  if (statusIconEl)  statusIconEl.textContent  = isActive ? '✅' : '⚫';
+  if (toggleEl) {
+    toggleEl.classList.toggle('off', !isActive);
+  }
+
+  showScreen('edit-doctor');
+}
+
+// Toggle doctor active/inactive status in edit screen
+function toggleDocStatus() {
+  const toggleEl      = document.getElementById('edit-doc-toggle');
+  const labelEl       = document.getElementById('edit-doc-status-label');
+  const iconEl        = document.getElementById('edit-doc-status-icon');
+  const isOff = toggleEl.classList.toggle('off');
+  labelEl.textContent = isOff ? 'معطّل — لا يستقبل مرضى' : 'فعّال — يستقبل مرضى';
+  iconEl.textContent  = isOff ? '⚫' : '✅';
+}
+
+/* ── PATIENT: open appt detail with dynamic status ── */
+function openApptDetail(clinic, spec, doctor, date, time, status) {
+  // update the status display card
+  applyStatus(status || 'confirmed');
+  showScreen('appt-detail');
+}
+
+/* ── APPOINTMENT DETAIL ACTIONS ─────────────────── */
+const ADH_DATES = [
+  { day:'أحد',  num:'6',  full:'الأحد، 6 أبريل 2026' },
+  { day:'اثنين',num:'7',  full:'الاثنين، 7 أبريل 2026' },
+  { day:'ثلاثاء',num:'8', full:'الثلاثاء، 8 أبريل 2026' },
+  { day:'أربعاء',num:'9', full:'الأربعاء، 9 أبريل 2026' },
+  { day:'خميس', num:'10', full:'الخميس، 10 أبريل 2026' },
+];
+const ADH_TIMES = ['9:00 ص','9:30 ص','10:00 ص','10:30 ص','11:30 ص','12:00 م','4:00 م','4:30 م','5:00 م'];
+let adhSelectedDate = 0, adhSelectedTime = -1;
+
+function adReschedule() {
+  const panel = document.getElementById('adh-reschedule-panel');
+  const isOpen = panel.style.display !== 'none';
+  panel.style.display = isOpen ? 'none' : 'block';
+  if (!isOpen) { buildDateChips(); buildTimeGrid(); panel.scrollIntoView({behavior:'smooth',block:'nearest'}); }
+}
+
+function adChangeTime() { adReschedule(); }
+
+function buildDateChips() {
+  const el = document.getElementById('adh-date-chips');
+  el.innerHTML = ADH_DATES.map((d, i) => `
+    <div onclick="adhPickDate(${i})" id="adc-${i}" style="
+      display:flex;flex-direction:column;align-items:center;gap:4px;
+      padding:12px 16px;border-radius:16px;cursor:pointer;flex-shrink:0;
+      border:1.5px solid ${i===adhSelectedDate ? 'var(--p-primary)' : 'var(--border)'};
+      background:${i===adhSelectedDate ? 'var(--p-primary)' : '#fff'};
+      transition:all 0.18s;">
+      <span style="font-size:11px;font-weight:600;color:${i===adhSelectedDate ? 'rgba(255,255,255,0.8)' : 'var(--text-sub)'};">${d.day}</span>
+      <span style="font-size:18px;font-weight:800;color:${i===adhSelectedDate ? '#fff' : 'var(--text)'};">${d.num}</span>
+    </div>`).join('');
+}
+
+function adhPickDate(i) {
+  adhSelectedDate = i;
+  buildDateChips();
+}
+
+function buildTimeGrid() {
+  const el = document.getElementById('adh-time-grid');
+  el.innerHTML = ADH_TIMES.map((t, i) => {
+    const taken = i === 2; // 10:00 taken (original slot)
+    return `<div onclick="${taken ? '' : 'adhPickTime(' + i + ')'}" style="
+      padding:12px 6px;border-radius:12px;text-align:center;
+      font-size:13px;font-weight:600;font-family:'Cairo',sans-serif;
+      border:1.5px solid ${taken ? 'transparent' : adhSelectedTime===i ? 'var(--p-primary)' : 'var(--border)'};
+      background:${taken ? 'var(--bg)' : adhSelectedTime===i ? 'var(--p-primary)' : '#fff'};
+      color:${taken ? 'var(--text-hint)' : adhSelectedTime===i ? '#fff' : 'var(--text)'};
+      cursor:${taken ? 'not-allowed' : 'pointer'};
+      text-decoration:${taken ? 'line-through' : 'none'};
+      transition:all 0.18s;">${t}</div>`;
+  }).join('');
+}
+
+function adhPickTime(i) {
+  adhSelectedTime = i;
+  buildTimeGrid();
+}
+
+function adConfirmReschedule() {
+  if (adhSelectedTime < 0) { alert('يرجى اختيار وقت'); return; }
+  const newDate = ADH_DATES[adhSelectedDate].full;
+  const newTime = ADH_TIMES[adhSelectedTime];
+  document.getElementById('adh-date').textContent = newDate;
+  document.getElementById('adh-time').textContent = newTime;
+  document.getElementById('adh-reschedule-panel').style.display = 'none';
+  adhSelectedTime = -1;
+  // Show confirmation toast
+  showToast('✅ تم تعديل الموعد بنجاح');
+}
+
+function adCancel() {
+  const modal = document.getElementById('adh-cancel-modal');
+  modal.style.display = 'flex';
+}
+
+function adCancelModal(confirm) {
+  const modal = document.getElementById('adh-cancel-modal');
+  modal.style.display = 'none';
+  if (confirm) {
+    showToast('🚫 تم إلغاء الموعد • سيتم الاسترداد خلال 3–5 أيام');
+    setTimeout(() => showScreen('my-appts'), 1800);
+  }
+}
+
+function adCallClinic() { showToast('📞 جارٍ الاتصال بعيادة الشفاء...'); }
+function adAddToCalendar() { showToast('📆 تمت إضافة الموعد للتقويم'); }
+function adShareAppt() { showToast('📤 جارٍ مشاركة تفاصيل الموعد...'); }
+function adGetDirections() { showToast('🗺️ فتح الخرائط...'); }
+
+function showToast(msg) {
+  let t = document.getElementById('app-toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'app-toast';
+    t.style.cssText = 'position:fixed;bottom:110px;left:50%;transform:translateX(-50%);background:rgba(15,32,39,0.9);color:#fff;padding:12px 22px;border-radius:50px;font-size:14px;font-weight:600;font-family:Cairo,sans-serif;z-index:9999;transition:opacity 0.3s;white-space:nowrap;max-width:340px;text-align:center;';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.opacity = '1';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.style.opacity = '0', 2500);
+}
+
+// init days config for clinic hours screen
+(function initDays() {
+  const days = [
+    { name: 'الأحد',     work: true,  shift: '9:00 ص – 1:00 م | 4:00 م – 8:00 م' },
+    { name: 'الاثنين',   work: true,  shift: '9:00 ص – 1:00 م | 4:00 م – 8:00 م' },
+    { name: 'الثلاثاء',  work: true,  shift: '9:00 ص – 1:00 م | 4:00 م – 8:00 م' },
+    { name: 'الأربعاء',  work: true,  shift: '9:00 ص – 1:00 م' },
+    { name: 'الخميس',    work: true,  shift: '9:00 ص – 1:00 م' },
+    { name: 'الجمعة',    work: false, shift: 'إجازة' },
+    { name: 'السبت',     work: false, shift: 'إجازة' },
+  ];
+  const container = document.getElementById('days-config');
+  if (!container) return;
+  days.forEach((d, i) => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;padding:13px 16px;gap:12px;border-bottom:1px solid rgba(30,58,138,0.06);';
+    if (i === days.length - 1) row.style.borderBottom = 'none';
+    row.innerHTML = `
+      <div style="width:60px;font-size:13px;font-weight:700;color:${d.work?'var(--text)':'var(--text-hint)'};">${d.name}</div>
+      <div style="flex:1;font-size:12px;color:${d.work?'var(--text-sub)':'var(--text-hint)'};">${d.shift}</div>
+      <div class="si-toggle ${d.work?'':'off'}" onclick="this.classList.toggle('off')"></div>
+    `;
+    container.appendChild(row);
+  });
+})();
+
+function selectReportPeriod(btn) {
+  btn.parentElement.querySelectorAll('button').forEach(b => {
+    b.style.background = '#fff'; b.style.color = 'var(--text-sub)';
+    b.style.border = '1.5px solid var(--border)';
+  });
+  btn.style.background = 'var(--c-primary)'; btn.style.color = '#fff';
+  btn.style.border = 'none';
+}
+
+// init
+showScreen('patient-home');
+document.getElementById('patient-nav').style.display = 'flex';
+document.getElementById('clinic-nav').style.display = 'none';
+document.querySelectorAll('.mode-btn')[0].classList.add('patient-active');
+document.querySelectorAll('#patient-nav .snav-btn')[3]?.classList.add('patient-active');
+</script>
+</body>
+</html>
+

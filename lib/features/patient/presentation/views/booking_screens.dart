@@ -1,0 +1,337 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import '../../../../config/routes/routes.dart';
+import '../../../../core/app_colors/app_colors.dart';
+import '../../../../core/widgets/app_widgets.dart';
+import 'package:untitled7/generated/assets.dart';
+
+// ═══════════════════════════════════════════════════════════════════
+// BOOK APPOINTMENT SCREEN
+// [Routes.bookAppointment] — arguments: String clinicId
+// ═══════════════════════════════════════════════════════════════════
+
+class BookAppointmentScreen extends StatefulWidget {
+  final String clinicId;
+  const BookAppointmentScreen({super.key, required this.clinicId});
+
+  @override
+  State<BookAppointmentScreen> createState() => _BookAppointmentScreenState();
+}
+
+class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
+  int _payMethod = 0;
+
+  // (iconAsset, label)
+  static const _payMethods = [
+    (Assets.iconsPaymentCard, 'بطاقة'),
+    (Assets.iconsMobilePay,   'KNET'),
+    (Assets.iconsApplePay,    'Apple Pay'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.bg,
+      appBar: AppBar(
+        backgroundColor: AppColors.white,
+        leading: AppBackButton(onTap: () => Navigator.pop(context)),
+        title: Column(children: [
+          Text('تأكيد الحجز', style: AppTextStyles.h4),
+          Text('مراجعة بيانات موعدك', style: AppTextStyles.caption),
+        ]),
+        bottom: const PreferredSize(preferredSize: Size.fromHeight(1), child: Divider(height: 1, color: AppColors.border)),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(children: [
+
+          // ── Booking summary ────────────────────────────
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: AppColors.pLight,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(color: AppColors.pMid),
+            ),
+            child: Column(children: [
+              InfoRow(icon: Icons.local_hospital_rounded, iconBg: AppColors.white, label: 'العيادة', value: 'عيادة الشفاء التخصصية'),
+              InfoRow(icon: Icons.person_rounded,          iconBg: AppColors.white, label: 'الطبيب',  value: 'د. سالم العتيبي'),
+              InfoRow(icon: Icons.calendar_today_rounded,  iconBg: AppColors.white, label: 'التاريخ', value: 'الأحد، 6 أبريل 2026'),
+              InfoRow(icon: Icons.access_time_rounded,     iconBg: AppColors.white, label: 'الوقت',   value: '10:00 صباحاً', isLast: true),
+            ]),
+          ),
+          const SizedBox(height: 16),
+
+          // ── Payment card ───────────────────────────────
+          AppCard(
+            padding: const EdgeInsets.all(18),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('رسوم ضمان الحجز', style: AppTextStyles.bodyMd),
+              const SizedBox(height: 14),
+              Row(children: [
+                Text('المبلغ المطلوب', style: AppTextStyles.bodySm),
+                const Spacer(),
+                const Text('5.000 د.ك', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: AppColors.pPrimary, fontFamily: 'Cairo')),
+              ]),
+              const Divider(height: 24, color: AppColors.border),
+              Text('طريقة الدفع', style: AppTextStyles.bodyMd),
+              const SizedBox(height: 12),
+              Row(children: List.generate(_payMethods.length, (i) {
+                final isActive = _payMethod == i;
+                final (iconPath, label) = _payMethods[i];
+                return Expanded(child: GestureDetector(
+                  onTap: () => setState(() => _payMethod = i),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    margin: EdgeInsets.only(left: i < 2 ? 10 : 0),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    decoration: BoxDecoration(
+                      color: isActive ? AppColors.pLight : AppColors.white,
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                      border: Border.all(color: isActive ? AppColors.pPrimary : AppColors.border, width: isActive ? 1.5 : 1),
+                    ),
+                    child: Column(children: [
+                      Image.asset(iconPath, width: 24, height: 24),
+                      const SizedBox(height: 6),
+                      Text(label, style: AppTextStyles.label.copyWith(color: isActive ? AppColors.pPrimary : AppColors.textSub)),
+                    ]),
+                  ),
+                ));
+              })),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(10)),
+                child: Text(
+                  'تُحتسب رسوم الضمان من قيمة الكشف. في حال الإلغاء قبل 24 ساعة تُسترد كاملاً.',
+                  style: AppTextStyles.caption.copyWith(height: 1.6),
+                ),
+              ),
+            ]),
+          ),
+          const SizedBox(height: 20),
+          AppButton(
+            label: 'تأكيد الدفع والحجز',
+            onTap: () => Navigator.pushNamedAndRemoveUntil(
+              context, Routes.appointmentConfirmation,
+              (r) => r.settings.name == Routes.patientHome,
+              arguments: 'appt-001',
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// APPOINTMENT CONFIRMATION (SUCCESS) SCREEN
+// [Routes.appointmentConfirmation] — arguments: String appointmentId
+// ═══════════════════════════════════════════════════════════════════
+
+class AppointmentConfirmationScreen extends StatelessWidget {
+  final String appointmentId;
+  const AppointmentConfirmationScreen({super.key, required this.appointmentId});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.white,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(28),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            const SizedBox(height: 32),
+
+            // ── Animated success badge ─────────────────
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0.5, end: 1.0),
+              duration: const Duration(milliseconds: 500),
+              curve: Curves.elasticOut,
+              builder: (_, v, child) => Transform.scale(scale: v, child: child),
+              child: Container(
+                width: 110, height: 110,
+                decoration: BoxDecoration(
+                  color: AppColors.pLight,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.pAccent, width: 3),
+                ),
+                child: Center(
+                  child: Image.asset(Assets.iconsCheckmarkDone, width: 54, height: 54),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text('تم تأكيد الحجز!', style: AppTextStyles.h2.copyWith(fontWeight: FontWeight.w900)),
+            const SizedBox(height: 8),
+            Text(
+              'موعدك محجوز بنجاح.\nستصلك رسالة تذكير قبل الموعد بساعة.',
+              style: AppTextStyles.bodySm.copyWith(height: 1.7),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+
+            // ── Receipt card ───────────────────────────
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.bg,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(children: [
+                _ReceiptRow('رقم الحجز',         '#MW-2026-0847',   highlight: true),
+                _ReceiptRow('العيادة',            'عيادة الشفاء'),
+                _ReceiptRow('الطبيب',             'د. سالم العتيبي'),
+                _ReceiptRow('التاريخ والوقت',     '6 أبريل، 10:00 ص'),
+                _ReceiptRow('المبلغ المدفوع',     '5.000 د.ك',       isPrice: true),
+              ]),
+            ),
+            const SizedBox(height: 24),
+            AppButton(
+              label: 'عرض مواعيدي',
+              onTap: () => Navigator.pushNamedAndRemoveUntil(context, Routes.patientHome, (_) => false),
+            ),
+            const SizedBox(height: 12),
+            TextButton(
+              onPressed: () => Navigator.pushNamedAndRemoveUntil(context, Routes.patientHome, (_) => false),
+              child: Text('العودة للرئيسية', style: AppTextStyles.body.copyWith(color: AppColors.pPrimary, fontWeight: FontWeight.w700)),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _ReceiptRow extends StatelessWidget {
+  final String label, value;
+  final bool highlight, isPrice;
+  const _ReceiptRow(this.label, this.value, {this.highlight = false, this.isPrice = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(children: [
+        Text(label, style: AppTextStyles.bodySm),
+        const Spacer(),
+        Text(value, style: AppTextStyles.bodyMd.copyWith(
+          fontWeight: FontWeight.w800,
+          color: (highlight || isPrice) ? AppColors.pPrimary : AppColors.text,
+        )),
+      ]),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// PAYMENT SCREEN
+// [Routes.payment] — arguments: String appointmentId
+// ═══════════════════════════════════════════════════════════════════
+
+class PaymentScreen extends StatefulWidget {
+  final String appointmentId;
+  const PaymentScreen({super.key, required this.appointmentId});
+
+  @override
+  State<PaymentScreen> createState() => _PaymentScreenState();
+}
+
+class _PaymentScreenState extends State<PaymentScreen> {
+  int _selectedMethod = 0;
+
+  static const _methods = [
+    (Assets.iconsPaymentCard, 'بطاقة مدى / فيزا', '···· 4512'),
+    (Assets.iconsMobilePay,   'KNET',              'المدفوعات المحلية'),
+    (Assets.iconsApplePay,    'Apple Pay',         'محفظة Apple'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.bg,
+      appBar: AppBar(
+        leading: AppBackButton(onTap: () => Navigator.pop(context)),
+        title: Text('الدفع', style: AppTextStyles.h4),
+        bottom: const PreferredSize(preferredSize: Size.fromHeight(1), child: Divider(height: 1, color: AppColors.border)),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(children: [
+          // ── Summary ──────────────────────────────────
+          AppCard(
+            padding: const EdgeInsets.all(20),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('ملخص الدفع', style: AppTextStyles.h4),
+              const SizedBox(height: 16),
+              Row(children: [
+                Text('رسوم ضمان الحجز', style: AppTextStyles.bodySm),
+                const Spacer(),
+                Text('5.000 د.ك', style: AppTextStyles.h3.copyWith(color: AppColors.pPrimary)),
+              ]),
+              const Divider(height: 24, color: AppColors.border),
+              Row(children: [
+                Text('الإجمالي', style: AppTextStyles.bodyMd),
+                const Spacer(),
+                Text('5.000 د.ك', style: AppTextStyles.h2.copyWith(color: AppColors.pPrimary, fontSize: 24, fontWeight: FontWeight.w900)),
+              ]),
+            ]),
+          ),
+          const SizedBox(height: 20),
+
+          // ── Payment methods ───────────────────────────
+          AppCard(
+            padding: const EdgeInsets.all(18),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('طريقة الدفع', style: AppTextStyles.h4),
+              const SizedBox(height: 16),
+              ...List.generate(_methods.length, (i) {
+                final (iconPath, label, sub) = _methods[i];
+                final isActive = _selectedMethod == i;
+                return GestureDetector(
+                  onTap: () => setState(() => _selectedMethod = i),
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    decoration: BoxDecoration(
+                      color: isActive ? AppColors.pLight : AppColors.bg,
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                      border: Border.all(color: isActive ? AppColors.pPrimary : AppColors.border, width: isActive ? 1.5 : 1),
+                    ),
+                    child: Row(children: [
+                      Container(
+                        width: 40, height: 40,
+                        decoration: BoxDecoration(
+                          color: isActive ? AppColors.pPrimary : AppColors.white,
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: Center(
+                          child: Image.asset(iconPath, width: 20, height: 20),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(label, style: AppTextStyles.bodyMd),
+                        Text(sub, style: AppTextStyles.caption),
+                      ]),
+                      const Spacer(),
+                      if (isActive)
+                        Image.asset(Assets.iconsCheckmarkDone, width: 20, height: 20),
+                    ]),
+                  ),
+                );
+              }),
+            ]),
+          ),
+          const Spacer(),
+          AppButton(
+            label: 'ادفع الآن 5.000 د.ك',
+            onTap: () => Navigator.pushReplacementNamed(context, Routes.appointmentConfirmation, arguments: widget.appointmentId),
+          ),
+        ]),
+      ),
+    );
+  }
+}
