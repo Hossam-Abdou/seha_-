@@ -24,4 +24,7 @@ class ApiConstants {
   static const String patients = '/patients';
   static const String medicalRecords = '/medical-records';
   static const String clinicStats = '/clinic-stats';
+  static const String clinicHome = '/clinic-home';
+  static const String clinicPatient = '/clinic-patient';
+  static const String slots = '/doctors/slots';
 }

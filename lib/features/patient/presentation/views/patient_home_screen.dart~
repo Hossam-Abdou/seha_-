@@ -18,7 +18,7 @@ class PatientHomeScreen extends StatefulWidget {
 }
 
 class _PatientHomeScreenState extends State<PatientHomeScreen> {
-  int _selectedSpec = 0;
+  bool _isNavigating = false;
 
   @override
   void initState() {
@@ -82,7 +82,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
 
           final loadedState = state as PatientLoaded;
           final profile = loadedState.profile;
-          final specialties = loadedState.specialties ?? []; 
+          final specialties = loadedState.specialties ?? [];
           final clinics = loadedState.clinics ?? [];
           
           // Find first upcoming appointment
@@ -91,165 +91,171 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
               .toList();
           final upcomingAppointment = activeAppointments.isNotEmpty ? activeAppointments.first : null;
 
-          return CustomScrollView(
-            slivers: [
-              // ── Gradient header ──────────────────────────────
-              SliverToBoxAdapter(
-                child: Container(
-                  decoration: const BoxDecoration(gradient: AppColors.patientGradient),
-                  padding: EdgeInsets.only(
-                    top: MediaQuery.of(context).padding.top + 8,
-                    right: 20, left: 20, bottom: 40,
-                  ),
-                  child: Row(children: [
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('صباح الخير،', style: GoogleFonts.cairo(fontSize: 13, color: Colors.white70)),
-                      Text('${profile?.name ?? ""} 👋', style: GoogleFonts.cairo(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white)),
-                    ])),
-                    const SizedBox(width: 12),
-                    GestureDetector(
-                      onTap: () => Navigator.pushNamed(context, Routes.patientNotifications),
-                      child: Container(
-                        width: 42, height: 42,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.18),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white.withOpacity(0.3), width: 1.5),
-                        ),
-                        child: Center(
-                          child: Image.asset(Assets.iconsNotificationBell, width: 20, height: 20),
+          return RefreshIndicator(
+            onRefresh: _loadData,
+            color: AppColors.pPrimary,
+            child: CustomScrollView(
+              slivers: [
+                // ── Gradient header ──────────────────────────────
+                SliverToBoxAdapter(
+                  child: Container(
+                    decoration: const BoxDecoration(gradient: AppColors.patientGradient),
+                    padding: EdgeInsets.only(
+                      top: MediaQuery.of(context).padding.top + 8,
+                      right: 20, left: 20, bottom: 40,
+                    ),
+                    child: Row(children: [
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('صباح الخير،', style: GoogleFonts.cairo(fontSize: 13, color: Colors.white70)),
+                        Text('${profile?.name ?? ""} 👋', style: GoogleFonts.cairo(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white)),
+                      ])),
+                      const SizedBox(width: 12),
+                      GestureDetector(
+                        onTap: () => Navigator.pushNamed(context, Routes.patientNotifications),
+                        child: Container(
+                          width: 42, height: 42,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.18),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white.withOpacity(0.3), width: 1.5),
+                          ),
+                          child: Center(
+                            child: Image.asset(Assets.iconsNotificationBell, width: 20, height: 20),
+                          ),
                         ),
                       ),
-                    ),
-                  ]),
-                ),
-              ),
-
-              // ── Floating search bar ──────────────────────────
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                  child: GestureDetector(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                      decoration: BoxDecoration(
-                        color: AppColors.white,
-                        borderRadius: BorderRadius.circular(AppRadius.full),
-                        boxShadow: AppColors.cardShadowLg,
-                      ),
-                      child: Row(children: [
-                        Image.asset(Assets.iconsPatientNavSearch, width: 20, height: 20),
-                        const SizedBox(width: 10),
-                        Text('ابحث عن عيادة أو تخصص...', style: AppTextStyles.bodySm),
-                      ]),
-                    ),
+                    ]),
                   ),
                 ),
-              ),
 
-              // ── Upcoming appointment banner ──────────────────
-              if (upcomingAppointment != null)
+                // ── Floating search bar ──────────────────────────
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                     child: GestureDetector(
-                      onTap: () {
-                        // Pass ID or minimal data to detail screen
-                        Navigator.pushNamed(context, Routes.appointmentDetails, arguments: upcomingAppointment.id);
-                      },
                       child: Container(
-                        padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFF0D6E6E), Color(0xFF13C4A3)],
-                            begin: Alignment.centerRight,
-                            end: Alignment.centerLeft,
-                          ),
-                          borderRadius: BorderRadius.circular(18),
+                          color: AppColors.white,
+                          borderRadius: BorderRadius.circular(AppRadius.full),
+                          boxShadow: AppColors.cardShadowLg,
                         ),
                         child: Row(children: [
-                          Container(
-                            width: 48, height: 48,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Center(
-                              child: Image.asset(Assets.iconsPatientNavAppointments, width: 22, height: 22),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('موعدك القادم', style: GoogleFonts.cairo(fontSize: 12, color: Colors.white70)),
-                            Text('طبيب العيادة — \${upcomingAppointment.date}', style: GoogleFonts.cairo(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
-                            Text('\${upcomingAppointment.time} • عيادة \${upcomingAppointment.clinicId.substring(0, 4)}', style: GoogleFonts.cairo(fontSize: 12, color: Colors.white70)),
-                          ])),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(AppRadius.full),
-                              border: Border.all(color: Colors.white.withOpacity(0.35)),
-                            ),
-                            child: Text('تفاصيل', style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
-                          ),
+                          Image.asset(Assets.iconsPatientNavSearch, width: 20, height: 20),
+                          const SizedBox(width: 10),
+                          Text('ابحث عن عيادة أو تخصص...', style: AppTextStyles.bodySm),
                         ]),
                       ),
                     ),
                   ),
                 ),
 
-              // ── Specialties scroll ───────────────────────────
-              if (specialties.isNotEmpty) ...[
-                SliverToBoxAdapter(
-                  child: SectionRow(
-                    title: 'التخصصات',
-                    actionLabel: 'عرض الكل',
-                    onAction: () => Navigator.pushNamed(context, Routes.specialtyScreen, arguments: ''),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: 96,
-                    child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      itemCount: specialties.length,
-                      itemBuilder: (_, i) {
-                        final spec = specialties[i];
-                        final isActive = _selectedSpec == i;
-                        final iconPath = _getSpecialtyIcon(spec.name);
-                        return GestureDetector(
-                          onTap: () {
-                            setState(() => _selectedSpec = i);
-                            Navigator.pushNamed(context, Routes.specialtyScreen, arguments: spec.name);
-                          },
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            margin: const EdgeInsets.only(left: 10),
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                            decoration: BoxDecoration(
-                              color: isActive ? AppColors.pPrimary : AppColors.white,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: isActive ? AppColors.pPrimary : AppColors.border,
-                                width: 1.5,
+                // ── Upcoming appointment banner ──────────────────
+                if (upcomingAppointment != null)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                      child: GestureDetector(
+                        onTap: () {
+                          // Pass ID or minimal data to detail screen
+                          Navigator.pushNamed(context, Routes.appointmentDetails, arguments: upcomingAppointment.id);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF0D6E6E), Color(0xFF13C4A3)],
+                              begin: Alignment.centerRight,
+                              end: Alignment.centerLeft,
+                            ),
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: Row(children: [
+                            Container(
+                              width: 48, height: 48,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Center(
+                                child: Image.asset(Assets.iconsPatientNavAppointments, width: 22, height: 22),
                               ),
                             ),
-                            child: Column(mainAxisSize: MainAxisSize.min, children: [
-                              Image.asset(iconPath, width: 26, height: 26, color: isActive ? Colors.white : null),
-                              const SizedBox(height: 6),
-                              Text(spec.name, style: AppTextStyles.label.copyWith(
-                                color: isActive ? Colors.white : AppColors.textSub, fontSize: 11,
-                              )),
-                            ]),
-                          ),
-                        );
-                      },
+                            const SizedBox(width: 12),
+                            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text('موعدك القادم', style: GoogleFonts.cairo(fontSize: 12, color: Colors.white70)),
+                              Text('${upcomingAppointment.date} ${upcomingAppointment.doctor?.name}',
+                                  style: GoogleFonts.cairo(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
+                              Text('${upcomingAppointment.time}AM    ${upcomingAppointment.status}'
+                                  , style: GoogleFonts.cairo(fontSize: 12, color: Colors.white70)),
+                            ])),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(AppRadius.full),
+                                border: Border.all(color: Colors.white.withOpacity(0.35)),
+                              ),
+                              child: Text('تفاصيل', style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
+                            ),
+                          ]),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ],
+
+                // ── Specialties scroll ───────────────────────────
+                if (specialties.isNotEmpty) ...[
+                  SliverToBoxAdapter(
+                    child: SectionRow(
+                      title: 'التخصصات',
+                      actionLabel: 'عرض الكل',
+                      onAction: () => Navigator.pushNamed(context, Routes.specialtyScreen, arguments: ''),
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: SizedBox(
+                      height: 96,
+                      child: ListView.builder(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        itemCount: specialties.length,
+                        itemBuilder: (_, i) {
+                          final spec = specialties[i];
+                          final iconPath = _getSpecialtyIcon(spec.name);
+                          return GestureDetector(
+                            onTap: () {
+                              Navigator.pushNamed(context, Routes.specialtyScreen, arguments: {
+                                'name': spec.name,
+                                'id': spec.id,
+                              });
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              margin: const EdgeInsets.only(left: 10),
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                              decoration: BoxDecoration(
+                                color: AppColors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: AppColors.border,
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                                Image.asset(iconPath, width: 26, height: 26),
+                                const SizedBox(height: 6),
+                                Text(spec.name, style: AppTextStyles.label.copyWith(
+                                  color: AppColors.textSub, fontSize: 11,
+                                )),
+                              ]),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ],
 
               // ── Nearby clinics ───────────────────────────────
               if (clinics.isNotEmpty) ...[
@@ -264,12 +270,17 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                           iconPath: Assets.iconsClinicHospital, 
                           iconBg: const Color(0xFFE6F7F5),
                           name: c.name, 
-                          spec: c.specialty ?? 'غير محدد', 
+                          spec: c.specialty?.name ?? 'غير محدد', 
                           rating: c.rating ?? 0.0,
                           distance: '1.2 كم', // Mocked distance
                           duration: '15 د', // Mocked duration
                           availableToday: c.isAvailable ?? false,
-                          onTap: () => Navigator.pushNamed(context, Routes.clinicDetails, arguments: c.id),
+                          onTap: () async {
+                            if (_isNavigating) return;
+                            _isNavigating = true;
+                            await Navigator.pushNamed(context, Routes.clinicDetails, arguments: c.id);
+                            _isNavigating = false;
+                          },
                         ),
                       );
                     },
@@ -285,8 +296,8 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                      child: Center(child: Text('لا توجد عيادات متاحة حالياً', style: TextStyle(fontFamily: 'Cairo'))),
                    ),
                  ),
-            ],
-          );
+            ],) 
+                   );
         },
       ),
     );

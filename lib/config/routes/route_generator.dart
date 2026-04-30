@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:untitled7/config/routes/routes.dart';
+import '../../data/models/appointment_model.dart';
 
 // ── Patient views ─────────────────────────────────────────────────────────
 import '../../core/widgets/app_widgets.dart';
@@ -9,6 +10,7 @@ import '../../features/patient/presentation/views/medical_record_screen.dart';
 import '../../features/patient/presentation/views/splash_screen.dart';
 import '../../features/patient/presentation/views/user_type_screen.dart';
 import '../../features/patient/presentation/views/login_screen.dart';
+import '../../features/patient/presentation/views/patient_register_screen.dart';
 import '../../features/patient/presentation/views/patient_bottom_nav_bar_screen.dart';
 import '../../features/patient/presentation/views/specialty_screen.dart';
 import '../../features/patient/presentation/views/clinic_details_screen.dart';
@@ -19,9 +21,11 @@ import '../../features/patient/presentation/views/patient_profile_screen.dart';
 
 // ── Clinic views ──────────────────────────────────────────────────────────
 import '../../features/clinic/presentation/views/clinic_login_screen.dart';
+import '../../features/clinic/presentation/views/clinic_register_screen.dart';
 import '../../features/clinic/presentation/views/clinic_bottom_nav_screen.dart';
 import '../../features/clinic/presentation/views/clinic_patients_screen.dart';
 import '../../features/clinic/presentation/views/clinic_other_screens.dart';
+import '../../features/clinic/presentation/views/clinic_doctor_details_screen.dart';
 
 class RouteGenerator {
   static Route<dynamic> getRoute(RouteSettings settings) {
@@ -37,23 +41,40 @@ class RouteGenerator {
     // ── Patient Auth ─────────────────────────────────────────────
       case Routes.login:
         return _page(const LoginScreen());
+      
+      case Routes.patientRegister:
+        return _page(const PatientRegisterScreen());
 
     // ── Patient Main (bottom nav shell) ──────────────────────────
       case Routes.patientHome:
-        return _page(const PatientBottomNavBarScreen());
+        final int index = settings.arguments is int ? settings.arguments as int : 0;
+        return _page(PatientBottomNavBarScreen(initialIndex: index));
 
     // ── Patient Detail Screens ────────────────────────────────────
       case Routes.specialtyScreen:
-        final String specialty = settings.arguments as String? ?? '';
-        return _page(SpecialtyScreen(specialty: specialty));
+        String specialty = '';
+        String specialtyId = '';
+        if (settings.arguments is String) {
+          specialty = settings.arguments as String;
+        } else if (settings.arguments is Map<String, dynamic>) {
+          final args = settings.arguments as Map<String, dynamic>;
+          specialty = args['name']?.toString() ?? '';
+          specialtyId = args['id']?.toString() ?? '';
+        }
+        return _page(SpecialtyScreen(specialty: specialty, specialtyId: specialtyId));
 
       case Routes.clinicDetails:
         final String clinicId = settings.arguments as String? ?? '';
         return _page(ClinicDetailsScreen(clinicId: clinicId));
 
       case Routes.bookAppointment:
-        final String clinicId = settings.arguments as String? ?? '';
-        return _page(BookAppointmentScreen(clinicId: clinicId));
+        final args = settings.arguments as Map<String, dynamic>? ?? {};
+        return _page(BookAppointmentScreen(
+          clinicId: args['clinicId']?.toString() ?? '',
+          doctorId: args['doctorId']?.toString() ?? '',
+          date: args['date']?.toString() ?? '',
+          time: args['time']?.toString() ?? '',
+        ));
 
       case Routes.appointmentConfirmation:
         final String appointmentId = settings.arguments as String? ?? '';
@@ -87,6 +108,9 @@ class RouteGenerator {
       case Routes.clinicLogin:
         return _page(const ClinicLoginScreen());
 
+      case Routes.clinicRegister:
+        return _page(const ClinicRegisterScreen());
+
     // ── Clinic Main (bottom nav shell) ────────────────────────────
       case Routes.clinicHome:
         return _page(const ClinicBottomNavScreen());
@@ -96,8 +120,11 @@ class RouteGenerator {
         if (settings.arguments is Map) {
           final args = settings.arguments as Map;
           return _page(ClinicPatientDetailScreen(
-            patientId: args['id'] as String? ?? '',
-            initialStatus: args['status'] as ApptStatus,
+            patientId: args['patientId'] as String? ?? '',
+            initialStatus: args['status'] is ApptStatus 
+                ? args['status'] as ApptStatus 
+                : ApptStatusX.fromString(args['status']?.toString() ?? ''),
+            appointment: args['appointment'] as AppointmentModel?,
           ));
         }
         final String patientId = settings.arguments as String? ?? '';
@@ -114,6 +141,10 @@ class RouteGenerator {
 
       case Routes.clinicNotifications:
         return _page(const ClinicNotificationsScreen());
+
+      case Routes.clinicDoctorDetails:
+        final String doctorId = settings.arguments as String? ?? '';
+        return _page(ClinicDoctorDetailsScreen(doctorId: doctorId));
 
       default:
         return _undefinedRoute();

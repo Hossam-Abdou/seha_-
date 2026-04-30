@@ -245,6 +245,19 @@ class InfoRow extends StatelessWidget {
 
 enum ApptStatus { confirmed, pending, waiting, done, cancelled }
 
+extension ApptStatusX on ApptStatus {
+  static ApptStatus fromString(String status) {
+    switch (status.toLowerCase()) {
+      case 'confirmed': return ApptStatus.confirmed;
+      case 'waiting':   return ApptStatus.waiting;
+      case 'done':
+      case 'completed': return ApptStatus.done;
+      case 'cancelled': return ApptStatus.cancelled;
+      default:          return ApptStatus.pending;
+    }
+  }
+}
+
 class StatusBadge extends StatelessWidget {
   final ApptStatus status;
   const StatusBadge({super.key, required this.status});

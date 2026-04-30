@@ -3,6 +3,7 @@ class Routes {
   static const String splashRoute  = '/';
   static const String userType     = '/userType';
   static const String login        = '/login';
+  static const String patientRegister = '/patientRegister';
 
   // ── Patient ───────────────────────────────────────────────
   static const String patientHome            = '/patientHome';
@@ -20,6 +21,7 @@ class Routes {
 
   // ── Clinic ────────────────────────────────────────────────
   static const String clinicLogin            = '/clinicLogin';
+  static const String clinicRegister         = '/clinicRegister';
   static const String clinicHome             = '/clinicHome';
   static const String clinicSchedule         = '/clinicSchedule';
   static const String clinicPatients         = '/clinicPatients';
@@ -30,4 +32,5 @@ class Routes {
   static const String clinicReports          = '/clinicReports';
   static const String clinicHours            = '/clinicHours';
   static const String clinicNotifications    = '/clinicNotifications';
+  static const String clinicDoctorDetails    = '/clinicDoctorDetails';
 }

@@ -28,7 +28,6 @@ class AuthCubit extends Cubit<AuthState> {
     print('🔑 Logged in successfully!');
     print('📌 Saved User ID: ${prefs.getString('user_id')}');
     print('🎭 User Role: ${prefs.getString('role')}');
-    print('🎭 User Role: ${prefs.getString('name')}');
 
     emit(AuthSuccess(
       userId: userId,

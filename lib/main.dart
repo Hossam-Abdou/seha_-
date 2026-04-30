@@ -3,9 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'config/routes/routes.dart';
 import 'config/routes/route_generator.dart';
 import 'core/app_colors/app_colors.dart';
+import 'features/auth/presentation/cubits/auth_cubit.dart';
+import 'features/patient/presentation/cubits/patient_cubit.dart';
+import 'features/clinic/presentation/cubits/clinic_cubit.dart';
+import 'core/utils/app_bloc_observer.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,6 +30,9 @@ void main() async {
     statusBarIconBrightness: Brightness.light,
   ));
 
+  // Set Bloc Observer
+  Bloc.observer = AppBlocObserver();
+
   runApp(const MawaeediApp());
 }
 
@@ -33,9 +41,15 @@ class MawaeediApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'مواعيدي',
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<AuthCubit>(create: (context) => AuthCubit()),
+        BlocProvider<PatientCubit>(create: (context) => PatientCubit()),
+        BlocProvider<ClinicCubit>(create: (context) => ClinicCubit()),
+      ],
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'مواعيدي',
 
       // RTL — Arabic
       locale: const Locale('ar'),
@@ -100,7 +114,7 @@ class MawaeediApp extends StatelessWidget {
       // Routes
       initialRoute: Routes.splashRoute,
       onGenerateRoute: RouteGenerator.getRoute,
+    ),
     );
   }
 }
-

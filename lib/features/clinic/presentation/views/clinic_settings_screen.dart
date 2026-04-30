@@ -5,106 +5,228 @@ import '../../../../core/app_colors/app_colors.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import 'package:untitled7/generated/assets.dart';
 
-class ClinicSettingsScreen extends StatelessWidget {
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../cubits/clinic_cubit.dart';
+import '../../../../data/models/clinic_model.dart';
+import '../../../../data/models/doctor_model.dart';
+
+class ClinicSettingsScreen extends StatefulWidget {
   const ClinicSettingsScreen({super.key});
+
+  @override
+  State<ClinicSettingsScreen> createState() => _ClinicSettingsScreenState();
+}
+
+class _ClinicSettingsScreenState extends State<ClinicSettingsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final clinicId = prefs.getString('user_id');
+    if (clinicId != null && mounted) {
+      context.read<ClinicCubit>().fetchClinicProfile(clinicId);
+      context.read<ClinicCubit>().fetchClinicDoctors(clinicId);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.bg,
-      body: CustomScrollView(slivers: [
+      body: BlocBuilder<ClinicCubit, ClinicState>(
+        builder: (context, state) {
+          ClinicModel? profile;
+          List<DoctorModel> doctors = [];
+          bool isLoading = state is ClinicLoading;
 
-        // ── Blue header with clinic profile ──────────────
-        SliverToBoxAdapter(
-          child: Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.cPrimary, AppColors.cAccent]),
-            ),
-            padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 12, right: 20, left: 20, bottom: 24),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('إعدادات العيادة', style: const TextStyle(fontFamily: 'Cairo', fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white)),
-              Text('إدارة بيانات وأوقات العيادة', style: TextStyle(fontFamily: 'Cairo', fontSize: 13, color: Colors.white.withOpacity(0.75))),
-              const SizedBox(height: 18),
-              Row(children: [
-                Container(
-                  width: 56, height: 56,
-                  decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white.withOpacity(0.35), width: 2)),
-                  child: Center(
-                    child: Image.asset(Assets.iconsClinicHospital, width: 28, height: 28),
-                  ),
+          if (state is ClinicLoaded) {
+            profile = state.profile;
+            doctors = state.doctors ?? [];
+          }
+
+          return CustomScrollView(slivers: [
+            // ── Blue header with clinic profile ──────────────
+            SliverToBoxAdapter(
+              child: Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [AppColors.cPrimary, AppColors.cAccent]),
                 ),
-                const SizedBox(width: 14),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
-                  Text('عيادة الشفاء التخصصية', style: TextStyle(fontFamily: 'Cairo', fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)),
-                  Text('أسنان • السالمية', style: TextStyle(fontFamily: 'Cairo', fontSize: 13, color: Colors.white70)),
-                ])),
-                TextButton(
-                  onPressed: () => Navigator.pushNamed(context, Routes.clinicPatientDetail, arguments: 'edit'),
-                  style: TextButton.styleFrom(backgroundColor: Colors.white.withOpacity(0.2), shape: const StadiumBorder()),
-                  child: const Text('تعديل', style: TextStyle(fontFamily: 'Cairo', color: Colors.white, fontWeight: FontWeight.w700)),
-                ),
-              ]),
-            ]),
-          ),
-        ),
-
-        // ── Settings sections ─────────────────────────────
-        SliverPadding(
-          padding: const EdgeInsets.all(16),
-          sliver: SliverList(delegate: SliverChildListDelegate([
-
-            // Clinic info
-            _ClinicSection(title: 'معلومات العيادة', children: [
-              _ClinicSettingItem(Assets.iconsClinicHospital, AppColors.cLight,     'اسم العيادة',          'عيادة الشفاء التخصصية'),
-              _ClinicSettingItem(Assets.iconsLocationPin,    AppColors.cLight,     'العنوان',              'السالمية، الكويت'),
-              _ClinicSettingItem(Assets.iconsPhoneCall,      AppColors.amberLight, 'رقم التواصل',          '+965 2222 XXXX'),
-            ]),
-            const SizedBox(height: 14),
-
-            // Working hours
-            _ClinicSection(title: 'ساعات العمل', children: [
-              _ClinicSettingItem(Assets.iconsTimeClock,      AppColors.cLight,    'أوقات الدوام',           '9:00 ص – 1:00 م | 4:00 م – 8:00 م',
-                onTap: () => Navigator.pushNamed(context, Routes.clinicHours)),
-              _ClinicSettingItem(Assets.iconsBusyUnavailable,AppColors.redLight,  'أيام الإجازة',           'الجمعة والسبت',
-                onTap: () => Navigator.pushNamed(context, Routes.clinicHours)),
-              _ClinicSettingToggle(Assets.iconsCheckmarkDone,AppColors.greenLight,'قبول المواعيد الجديدة',  true),
-            ]),
-            const SizedBox(height: 14),
-
-            // Doctors
-            _ClinicSection(title: 'الأطباء', children: [
-              _ClinicDoctorItem(Assets.iconsDoctorMale,   'د. سالم العتيبي',  'أسنان تجميلية', true),
-              _ClinicDoctorItem(Assets.iconsDoctorFemale, 'د. نورة المطيري', 'تقويم الأسنان', true),
-              _ClinicDoctorItem(Assets.iconsDoctorMale,   'د. فهد الرشيدي',  'جراحة فم',      false),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: GestureDetector(
-                  onTap: () => Navigator.pushNamed(context, Routes.clinicAddDoctor),
-                  child: Row(children: [
-                    Container(
-                      width: 36, height: 36,
-                      decoration: BoxDecoration(color: AppColors.cLight, borderRadius: BorderRadius.circular(10)),
-                      child: const Center(child: Icon(Icons.add_rounded, color: AppColors.cPrimary, size: 20)),
-                    ),
-                    const SizedBox(width: 12),
-                    Text('إضافة طبيب جديد', style: AppTextStyles.bodyMd.copyWith(color: AppColors.cPrimary)),
-                  ]),
-                ),
+                padding: EdgeInsets.only(
+                    top: MediaQuery.of(context).padding.top + 12,
+                    right: 20,
+                    left: 20,
+                    bottom: 24),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('إعدادات العيادة',
+                          style: const TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white)),
+                      Text('إدارة بيانات وأوقات العيادة',
+                          style: TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 13,
+                              color: Colors.white.withOpacity(0.75))),
+                      const SizedBox(height: 18),
+                      Row(children: [
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                  color: Colors.white.withOpacity(0.35),
+                                  width: 2)),
+                          child: Center(
+                            child: Image.asset(Assets.iconsClinicHospital,
+                                width: 28, height: 28),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                              Text(profile?.name ?? 'جاري التحميل...',
+                                  style: const TextStyle(
+                                      fontFamily: 'Cairo',
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white)),
+                              Text(
+                                  '${profile?.specialty?.name ?? "عيادة"} • ${profile?.location ?? "الكويت"}',
+                                  style: const TextStyle(
+                                      fontFamily: 'Cairo',
+                                      fontSize: 13,
+                                      color: Colors.white70)),
+                            ])),
+                        TextButton(
+                          onPressed: () {},
+                          style: TextButton.styleFrom(
+                              backgroundColor: Colors.white.withOpacity(0.2),
+                              shape: const StadiumBorder()),
+                          child: const Text('تعديل',
+                              style: TextStyle(
+                                  fontFamily: 'Cairo',
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700)),
+                        ),
+                      ]),
+                    ]),
               ),
-            ]),
-            const SizedBox(height: 14),
+            ),
 
-            // Subscription & reports
-            _ClinicSection(title: 'الاشتراك والتقارير', children: [
-              _ClinicSettingItem(Assets.iconsPremiumDiamond, AppColors.amberLight, 'الباقة الحالية', 'يتجدد في 1 مايو 2026',
-                badge: 'مميز'),
-              _ClinicSettingItem(Assets.iconsStatsChart,     AppColors.greenLight, 'التقارير والإحصائيات', '',
-                onTap: () => Navigator.pushNamed(context, Routes.clinicReports)),
-            ]),
-            const SizedBox(height: 24),
-          ])),
-        ),
-      ]),
+            // ── Settings sections ─────────────────────────────
+            SliverPadding(
+              padding: const EdgeInsets.all(16),
+              sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                // Clinic info
+                _ClinicSection(title: 'معلومات العيادة', children: [
+                  _ClinicSettingItem(Assets.iconsClinicHospital, AppColors.cLight,
+                      'اسم العيادة', profile?.name ?? '...'),
+                  _ClinicSettingItem(
+                      Assets.iconsPhoneCall,
+                      AppColors.amberLight,
+                      'رقم التواصل',
+                      profile?.phone ?? '+965 ....'),
+                ]),
+                const SizedBox(height: 14),
+
+                // Working hours
+                _ClinicSection(title: 'ساعات العمل', children: [
+                  _ClinicSettingItem(
+                      Assets.iconsTimeClock,
+                      AppColors.cLight,
+                      'أوقات الدوام',
+                      profile?.workingHours ?? '9:00 ص – 8:00 م',
+                      onTap: () =>
+                          Navigator.pushNamed(context, Routes.clinicHours)),
+                  _ClinicSettingToggle(
+                      Assets.iconsCheckmarkDone,
+                      AppColors.greenLight,
+                      'قبول المواعيد الجديدة',
+                      true),
+                ]),
+                const SizedBox(height: 14),
+
+                // Doctors
+                _ClinicSection(title: 'الأطباء', children: [
+                  if (isLoading && doctors.isEmpty)
+                    const Padding(
+                        padding: EdgeInsets.all(20),
+                        child: Center(child: CircularProgressIndicator()))
+                  else if (doctors.isEmpty)
+                    const Padding(
+                        padding: EdgeInsets.all(20),
+                        child: Center(child: Text('لا يوجد أطباء مضافين')))
+                  else
+                    ...doctors.map((d) => _ClinicDoctorItem(
+                          d.gender?.toLowerCase() == 'female'
+                              ? Assets.iconsDoctorFemale
+                              : Assets.iconsDoctorMale,
+                          d.name,
+                          d.specialty?.name ?? 'طبيب',
+                          d.isAvailable ?? true,
+                          onTap: () => Navigator.pushNamed(
+                              context, Routes.clinicDoctorDetails,
+                              arguments: d.id),
+                        )),
+                  Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    child: GestureDetector(
+                      onTap: () =>
+                          Navigator.pushNamed(context, Routes.clinicAddDoctor),
+                      child: Row(children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                              color: AppColors.cLight,
+                              borderRadius: BorderRadius.circular(10)),
+                          child: const Center(
+                              child: Icon(Icons.add_rounded,
+                                  color: AppColors.cPrimary, size: 20)),
+                        ),
+                        const SizedBox(width: 12),
+                        Text('إضافة طبيب جديد',
+                            style: AppTextStyles.bodyMd
+                                .copyWith(color: AppColors.cPrimary)),
+                      ]),
+                    ),
+                  ),
+                ]),
+                const SizedBox(height: 14),
+
+                // Subscription & reports
+                _ClinicSection(title: 'الاشتراك والتقارير', children: [
+                  _ClinicSettingItem(Assets.iconsPremiumDiamond,
+                      AppColors.amberLight, 'الباقة الحالية', 'يتجدد قريباً',
+                      badge: 'مميز'),
+                  _ClinicSettingItem(Assets.iconsStatsChart, AppColors.greenLight,
+                      'التقارير والإحصائيات', '',
+                      onTap: () =>
+                          Navigator.pushNamed(context, Routes.clinicReports)),
+                ]),
+                const SizedBox(height: 24),
+              ])),
+            ),
+          ]);
+        },
+      ),
     );
   }
 }
@@ -217,34 +339,52 @@ class _ClinicSettingToggleState extends State<_ClinicSettingToggle> {
 class _ClinicDoctorItem extends StatelessWidget {
   final String iconPath, name, specialty;
   final bool isActive;
-  const _ClinicDoctorItem(this.iconPath, this.name, this.specialty, this.isActive);
+  final VoidCallback? onTap;
+  const _ClinicDoctorItem(this.iconPath, this.name, this.specialty, this.isActive,
+      {this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(children: [
-        Container(
-          width: 40, height: 40,
-          decoration: BoxDecoration(color: AppColors.cLight, shape: BoxShape.circle),
-          child: Center(
-            child: Image.asset(iconPath, width: 22, height: 22),
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration:
+                BoxDecoration(color: AppColors.cLight, shape: BoxShape.circle),
+            child: Center(
+              child: Image.asset(iconPath, width: 22, height: 22),
+            ),
           ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(name, style: AppTextStyles.bodyMd),
-          RichText(text: TextSpan(
-            text: '$specialty • ',
-            style: AppTextStyles.caption,
-            children: [TextSpan(
-              text: isActive ? 'فعّال' : 'غير فعّال',
-              style: TextStyle(fontFamily: 'Cairo', fontSize: 12, fontWeight: FontWeight.w700, color: isActive ? AppColors.green : AppColors.textHint),
-            )],
-          )),
-        ])),
-        const Icon(Icons.arrow_forward_ios_rounded, size: 13, color: AppColors.textHint),
-      ]),
+          const SizedBox(width: 12),
+          Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                Text(name, style: AppTextStyles.bodyMd),
+                RichText(
+                    text: TextSpan(
+                  text: '$specialty • ',
+                  style: AppTextStyles.caption,
+                  children: [
+                    TextSpan(
+                      text: isActive ? 'فعّال' : 'غير فعّال',
+                      style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: isActive ? AppColors.green : AppColors.textHint),
+                    )
+                  ],
+                )),
+              ])),
+          const Icon(Icons.arrow_forward_ios_rounded,
+              size: 13, color: AppColors.textHint),
+        ]),
+      ),
     );
   }
 }

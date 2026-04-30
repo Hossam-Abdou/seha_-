@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../config/routes/routes.dart';
 import '../../../../core/app_colors/app_colors.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import 'package:untitled7/generated/assets.dart';
+
+import '../../../../data/models/clinic_model.dart';
+import '../../../../data/models/doctor_model.dart';
+import '../cubits/patient_cubit.dart';
 
 // ═══════════════════════════════════════════════════════════════════
 // BOOK APPOINTMENT SCREEN
@@ -11,8 +16,14 @@ import 'package:untitled7/generated/assets.dart';
 // ═══════════════════════════════════════════════════════════════════
 
 class BookAppointmentScreen extends StatefulWidget {
-  final String clinicId;
-  const BookAppointmentScreen({super.key, required this.clinicId});
+  final String clinicId, doctorId, date, time;
+  const BookAppointmentScreen({
+    super.key,
+    required this.clinicId,
+    required this.doctorId,
+    required this.date,
+    required this.time,
+  });
 
   @override
   State<BookAppointmentScreen> createState() => _BookAppointmentScreenState();
@@ -21,7 +32,6 @@ class BookAppointmentScreen extends StatefulWidget {
 class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
   int _payMethod = 0;
 
-  // (iconAsset, label)
   static const _payMethods = [
     (Assets.iconsPaymentCard, 'بطاقة'),
     (Assets.iconsMobilePay,   'KNET'),
@@ -30,96 +40,125 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        backgroundColor: AppColors.white,
-        leading: AppBackButton(onTap: () => Navigator.pop(context)),
-        title: Column(children: [
-          Text('تأكيد الحجز', style: AppTextStyles.h4),
-          Text('مراجعة بيانات موعدك', style: AppTextStyles.caption),
-        ]),
-        bottom: const PreferredSize(preferredSize: Size.fromHeight(1), child: Divider(height: 1, color: AppColors.border)),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(children: [
+    return BlocConsumer<PatientCubit, PatientState>(
+      listener: (context, state) {
+        if (state is PatientBookingSuccess) {
+          Navigator.pushNamedAndRemoveUntil(
+            context,
+            Routes.appointmentConfirmation,
+            (r) => r.settings.name == Routes.patientHome,
+            arguments: state.appointmentId,
+          );
+        } else if (state is PatientError) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(state.message)));
+        }
+      },
+      builder: (context, state) {
+        final loadedState = state is PatientLoaded ? state : null;
+        final clinic = loadedState?.clinics?.firstWhere((c) => c.id == widget.clinicId, orElse: () => ClinicModel(
+            id: '', name: 'العيادة', phone: ''));
+        final doctor = loadedState?.doctors?.firstWhere((d) => d.id == widget.doctorId, orElse: () => DoctorModel(id: '', clinicId: '', name: 'الطبيب'));
+        final isLoading = state is PatientLoading;
 
-          // ── Booking summary ────────────────────────────
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: AppColors.pLight,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              border: Border.all(color: AppColors.pMid),
-            ),
-            child: Column(children: [
-              InfoRow(icon: Icons.local_hospital_rounded, iconBg: AppColors.white, label: 'العيادة', value: 'عيادة الشفاء التخصصية'),
-              InfoRow(icon: Icons.person_rounded,          iconBg: AppColors.white, label: 'الطبيب',  value: 'د. سالم العتيبي'),
-              InfoRow(icon: Icons.calendar_today_rounded,  iconBg: AppColors.white, label: 'التاريخ', value: 'الأحد، 6 أبريل 2026'),
-              InfoRow(icon: Icons.access_time_rounded,     iconBg: AppColors.white, label: 'الوقت',   value: '10:00 صباحاً', isLast: true),
+        return Scaffold(
+          backgroundColor: AppColors.bg,
+          appBar: AppBar(
+            backgroundColor: AppColors.white,
+            leading: AppBackButton(onTap: () => Navigator.pop(context)),
+            title: Column(children: [
+              Text('تأكيد الحجز', style: AppTextStyles.h4),
+              Text('مراجعة بيانات موعدك', style: AppTextStyles.caption),
             ]),
+            bottom: const PreferredSize(preferredSize: Size.fromHeight(1), child: Divider(height: 1, color: AppColors.border)),
           ),
-          const SizedBox(height: 16),
-
-          // ── Payment card ───────────────────────────────
-          AppCard(
-            padding: const EdgeInsets.all(18),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('رسوم ضمان الحجز', style: AppTextStyles.bodyMd),
-              const SizedBox(height: 14),
-              Row(children: [
-                Text('المبلغ المطلوب', style: AppTextStyles.bodySm),
-                const Spacer(),
-                const Text('5.000 د.ك', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: AppColors.pPrimary, fontFamily: 'Cairo')),
-              ]),
-              const Divider(height: 24, color: AppColors.border),
-              Text('طريقة الدفع', style: AppTextStyles.bodyMd),
-              const SizedBox(height: 12),
-              Row(children: List.generate(_payMethods.length, (i) {
-                final isActive = _payMethod == i;
-                final (iconPath, label) = _payMethods[i];
-                return Expanded(child: GestureDetector(
-                  onTap: () => setState(() => _payMethod = i),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    margin: EdgeInsets.only(left: i < 2 ? 10 : 0),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    decoration: BoxDecoration(
-                      color: isActive ? AppColors.pLight : AppColors.white,
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
-                      border: Border.all(color: isActive ? AppColors.pPrimary : AppColors.border, width: isActive ? 1.5 : 1),
-                    ),
-                    child: Column(children: [
-                      Image.asset(iconPath, width: 24, height: 24),
-                      const SizedBox(height: 6),
-                      Text(label, style: AppTextStyles.label.copyWith(color: isActive ? AppColors.pPrimary : AppColors.textSub)),
-                    ]),
-                  ),
-                ));
-              })),
-              const SizedBox(height: 12),
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(children: [
+              // ── Booking summary ────────────────────────────
               Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(10)),
-                child: Text(
-                  'تُحتسب رسوم الضمان من قيمة الكشف. في حال الإلغاء قبل 24 ساعة تُسترد كاملاً.',
-                  style: AppTextStyles.caption.copyWith(height: 1.6),
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: AppColors.pLight,
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  border: Border.all(color: AppColors.pMid),
                 ),
+                child: Column(children: [
+                  InfoRow(icon: Icons.local_hospital_rounded, iconBg: AppColors.white, label: 'العيادة', value: clinic?.name ?? '—'),
+                  InfoRow(icon: Icons.person_rounded,          iconBg: AppColors.white, label: 'الطبيب',  value: doctor?.name ?? '—'),
+                  InfoRow(icon: Icons.calendar_today_rounded,  iconBg: AppColors.white, label: 'التاريخ', value: widget.date),
+                  InfoRow(icon: Icons.access_time_rounded,     iconBg: AppColors.white, label: 'الوقت',   value: widget.time, isLast: true),
+                ]),
+              ),
+              const SizedBox(height: 16),
+
+              // ── Payment card ───────────────────────────────
+              AppCard(
+                padding: const EdgeInsets.all(18),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('رسوم ضمان الحجز', style: AppTextStyles.bodyMd),
+                  const SizedBox(height: 14),
+                  Row(children: [
+                    Text('المبلغ المطلوب', style: AppTextStyles.bodySm),
+                    const Spacer(),
+                    const Text('5.000 د.ك', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: AppColors.pPrimary, fontFamily: 'Cairo')),
+                  ]),
+                  const Divider(height: 24, color: AppColors.border),
+                  Text('طريقة الدفع', style: AppTextStyles.bodyMd),
+                  const SizedBox(height: 12),
+                  Row(children: List.generate(_payMethods.length, (i) {
+                    final isActive = _payMethod == i;
+                    final (iconPath, label) = _payMethods[i];
+                    return Expanded(child: GestureDetector(
+                      onTap: () => setState(() => _payMethod = i),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 150),
+                        margin: EdgeInsets.only(left: i < 2 ? 10 : 0),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        decoration: BoxDecoration(
+                          color: isActive ? AppColors.pLight : AppColors.white,
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                          border: Border.all(color: isActive ? AppColors.pPrimary : AppColors.border, width: isActive ? 1.5 : 1),
+                        ),
+                        child: Column(children: [
+                          Image.asset(iconPath, width: 24, height: 24),
+                          const SizedBox(height: 6),
+                          Text(label, style: AppTextStyles.label.copyWith(color: isActive ? AppColors.pPrimary : AppColors.textSub)),
+                        ]),
+                      ),
+                    ));
+                  })),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(10)),
+                    child: Text(
+                      'تُحتسب رسوم الضمان من قيمة الكشف. في حال الإلغاء قبل 24 ساعة تُسترد كاملاً.',
+                      style: AppTextStyles.caption.copyWith(height: 1.6),
+                    ),
+                  ),
+                ]),
+              ),
+              const SizedBox(height: 20),
+              AppButton(
+                label: 'تأكيد الدفع والحجز',
+                isLoading: isLoading,
+                onTap: isLoading ? null : () {
+                  final profile = loadedState?.profile;
+                  if (profile != null) {
+                    context.read<PatientCubit>().bookAppointment(
+                      patientId: profile.id,
+                      clinicId: widget.clinicId,
+                      doctorId: widget.doctorId,
+                      date: widget.date,
+                      time: widget.time,
+                    );
+                  }
+                },
               ),
             ]),
           ),
-          const SizedBox(height: 20),
-          AppButton(
-            label: 'تأكيد الدفع والحجز',
-            onTap: () => Navigator.pushNamedAndRemoveUntil(
-              context, Routes.appointmentConfirmation,
-              (r) => r.settings.name == Routes.patientHome,
-              arguments: 'appt-001',
-            ),
-          ),
-        ]),
-      ),
+        );
+      },
     );
   }
 }
@@ -191,7 +230,7 @@ class AppointmentConfirmationScreen extends StatelessWidget {
             const SizedBox(height: 24),
             AppButton(
               label: 'عرض مواعيدي',
-              onTap: () => Navigator.pushNamedAndRemoveUntil(context, Routes.patientHome, (_) => false),
+              onTap: () => Navigator.pushNamedAndRemoveUntil(context, Routes.patientHome, (_) => false, arguments: 1),
             ),
             const SizedBox(height: 12),
             TextButton(

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../config/routes/routes.dart';
 import '../../../../core/app_colors/app_colors.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import 'package:untitled7/generated/assets.dart';
+
+import '../cubits/patient_cubit.dart';
 
 // ═══════════════════════════════════════════════════════════════════
 // SEARCH SCREEN  (tab in bottom nav)
@@ -305,8 +308,15 @@ class PatientSettingsScreen extends StatelessWidget {
           const Divider(height: 1, color: AppColors.border),
           SettingsItem(iconBg: AppColors.greenLight, iconAsset: Assets.iconsMessagesChat, label: 'تواصل معنا'),
         ]),
-        const SizedBox(height: 14),
-        AppButton(label: '🚪 تسجيل الخروج', bg: AppColors.redLight, textColor: AppColors.red),
+        AppButton(
+          label: '🚪 تسجيل الخروج', 
+          bg: AppColors.redLight, 
+          textColor: AppColors.red,
+          onTap: () {
+            context.read<PatientCubit>().logout();
+            Navigator.pushNamedAndRemoveUntil(context, Routes.userType, (route) => false);
+          },
+        ),
       ]),
     );
   }
@@ -481,8 +491,65 @@ class _HealthStat extends StatelessWidget {
 // [Routes.patientProfileEdit]
 // ═══════════════════════════════════════════════════════════════════
 
-class PatientProfileEditScreen extends StatelessWidget {
+class PatientProfileEditScreen extends StatefulWidget {
   const PatientProfileEditScreen({super.key});
+
+  @override
+  State<PatientProfileEditScreen> createState() => _PatientProfileEditScreenState();
+}
+
+class _PatientProfileEditScreenState extends State<PatientProfileEditScreen> {
+  final _nameCtrl = TextEditingController();
+  final _phoneCtrl = TextEditingController();
+  final _birthDateCtrl = TextEditingController();
+  final _bloodTypeCtrl = TextEditingController();
+  final _allergiesCtrl = TextEditingController();
+  
+  String? _patientId;
+
+  @override
+  void initState() {
+    super.initState();
+    final state = context.read<PatientCubit>().state;
+    if (state is PatientLoaded && state.profile != null) {
+      final p = state.profile!;
+      _patientId = p.id;
+      _nameCtrl.text = p.name ?? '';
+      _phoneCtrl.text = p.phone ?? '';
+      _birthDateCtrl.text = p.birthDate ?? '';
+      _bloodTypeCtrl.text = p.bloodType ?? '';
+      _allergiesCtrl.text = p.allergies ?? '';
+    }
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _phoneCtrl.dispose();
+    _birthDateCtrl.dispose();
+    _bloodTypeCtrl.dispose();
+    _allergiesCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_patientId == null) return;
+    
+    await context.read<PatientCubit>().updateProfile(
+      patientId: _patientId!,
+      name: _nameCtrl.text,
+      birthDate: _birthDateCtrl.text,
+      bloodType: _bloodTypeCtrl.text,
+      allergies: _allergiesCtrl.text,
+    );
+    
+    if (mounted) {
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم تحديث الملف الشخصي بنجاح', style: TextStyle(fontFamily: 'Cairo'))),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -531,68 +598,108 @@ class PatientProfileEditScreen extends StatelessWidget {
         SliverPadding(
           padding: const EdgeInsets.all(20),
           sliver: SliverList(delegate: SliverChildListDelegate([
-            _EditSection(title: 'المعلومات الشخصية', fields: const [
-              _FieldData('الاسم الكامل', 'أحمد الكندري'),
-              _FieldData('رقم الجوال', '+965 9123 4567'),
-              _FieldData('تاريخ الميلاد', '1990-05-14'),
-            ]),
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                  child: Text('المعلومات الشخصية', style: AppTextStyles.label.copyWith(fontSize: 11)),
+                ),
+                _buildField('الاسم الكامل', _nameCtrl),
+                const Divider(height: 1, color: AppColors.border),
+                _buildField('رقم الجوال', _phoneCtrl, enabled: false),
+                const Divider(height: 1, color: AppColors.border),
+                _buildDateField('تاريخ الميلاد', _birthDateCtrl),
+              ]),
+            ),
             const SizedBox(height: 14),
-            _EditSection(title: 'المعلومات الصحية', fields: const [
-              _FieldData('فصيلة الدم', 'O+'),
-              _FieldData('الحساسية', 'مثال: البنسلين...'),
-              _FieldData('أمراض مزمنة', 'مثال: ضغط، سكر...'),
-            ]),
-            const SizedBox(height: 14),
-            _EditSection(title: 'جهة الطوارئ', fields: const [
-              _FieldData('اسم جهة الاتصال', 'اسم شخص قريب...'),
-              _FieldData('رقم الطوارئ', '+965 XXXX XXXX'),
-            ]),
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                  child: Text('المعلومات الصحية', style: AppTextStyles.label.copyWith(fontSize: 11)),
+                ),
+                _buildBloodTypeDropdown(),
+                const Divider(height: 1, color: AppColors.border),
+                _buildField('الحساسية', _allergiesCtrl),
+              ]),
+            ),
             const SizedBox(height: 20),
-            AppButton(label: '💾 حفظ التغييرات', onTap: () => Navigator.pop(context)),
+            AppButton(label: '💾 حفظ التغييرات', onTap: _save),
             const SizedBox(height: 32),
           ])),
         ),
       ]),
     );
   }
-}
 
-class _EditSection extends StatelessWidget {
-  final String title;
-  final List<_FieldData> fields;
-  const _EditSection({required this.title, required this.fields});
+  final List<String> _bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      padding: EdgeInsets.zero,
+  Widget _buildField(String label, TextEditingController ctrl, {bool enabled = true}) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-          child: Text(title.toUpperCase(), style: AppTextStyles.label.copyWith(fontSize: 11)),
-        ),
-        ...fields.map((f) => Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(f.label, style: AppTextStyles.caption),
-              const SizedBox(height: 6),
-              TextFormField(
-                initialValue: f.value,
-                textAlign: TextAlign.right,
-                style: AppTextStyles.body.copyWith(fontSize: 15),
-                decoration: InputDecoration(hintText: f.value),
-              ),
-            ]),
+        Text(label, style: AppTextStyles.caption),
+        const SizedBox(height: 6),
+        TextFormField(
+          controller: ctrl,
+          enabled: enabled,
+          textAlign: TextAlign.right,
+          style: AppTextStyles.body.copyWith(fontSize: 15, color: enabled ? AppColors.text : AppColors.textHint),
+          decoration: InputDecoration(
+            hintText: label,
+            border: InputBorder.none,
+            isDense: true,
+            contentPadding: EdgeInsets.zero,
           ),
-          if (f != fields.last) const Divider(height: 1, color: AppColors.border),
-        ])),
+        ),
       ]),
     );
   }
-}
 
-class _FieldData {
-  final String label, value;
-  const _FieldData(this.label, this.value);
+  Widget _buildDateField(String label, TextEditingController ctrl) {
+    return InkWell(
+      onTap: () async {
+        DateTime? pickedDate = await showDatePicker(
+          context: context,
+          initialDate: DateTime.tryParse(ctrl.text) ?? DateTime.now().subtract(const Duration(days: 365 * 20)),
+          firstDate: DateTime(1900),
+          lastDate: DateTime.now(),
+          builder: (context, child) {
+            return Theme(
+              data: Theme.of(context).copyWith(
+                colorScheme: const ColorScheme.light(primary: AppColors.pPrimary),
+                textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(textStyle: const TextStyle(fontFamily: 'Cairo'))),
+              ),
+              child: child!,
+            );
+          },
+        );
+        if (pickedDate != null) {
+          ctrl.text = "${pickedDate.year}-${pickedDate.month.toString().padLeft(2, '0')}-${pickedDate.day.toString().padLeft(2, '0')}";
+          setState(() {});
+        }
+      },
+      child: _buildField(label, ctrl, enabled: false),
+    );
+  }
+
+  Widget _buildBloodTypeDropdown() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('فصيلة الدم', style: AppTextStyles.caption),
+        const SizedBox(height: 6),
+        DropdownButtonFormField<String>(
+          value: _bloodTypes.contains(_bloodTypeCtrl.text) ? _bloodTypeCtrl.text : null,
+          items: _bloodTypes.map((b) => DropdownMenuItem(value: b, child: Text(b, style: AppTextStyles.body))).toList(),
+          onChanged: (val) => setState(() => _bloodTypeCtrl.text = val!),
+          decoration: const InputDecoration(border: InputBorder.none, isDense: true, contentPadding: EdgeInsets.zero),
+          icon: const Icon(Icons.arrow_drop_down_rounded, color: AppColors.pPrimary),
+          dropdownColor: AppColors.white,
+        ),
+      ]),
+    );
+  }
 }

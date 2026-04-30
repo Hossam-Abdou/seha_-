@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../config/routes/routes.dart';
 import '../../../../core/app_colors/app_colors.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import 'package:untitled7/generated/assets.dart';
+
+import '../../../../data/models/appointment_model.dart';
+import '../cubits/patient_cubit.dart';
 
 // ═══════════════════════════════════════════════════════════════════
 // MY APPOINTMENTS SCREEN  (tab in bottom nav)
@@ -20,82 +24,141 @@ class _PatientAppointmentsScreenState extends State<PatientAppointmentsScreen>
   late TabController _tab;
 
   @override
-  void initState() { super.initState(); _tab = TabController(length: 3, vsync: this); }
+  void initState() {
+    super.initState();
+    _tab = TabController(length: 3, vsync: this);
+  }
+
   @override
-  void dispose() { _tab.dispose(); super.dispose(); }
+  void dispose() {
+    _tab.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.bg,
-      body: Column(children: [
-        // ── Header ──────────────────────────────────────
-        Container(
-          color: AppColors.white,
-          padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 8, right: 20, left: 20, bottom: 0),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('مواعيدي', style: AppTextStyles.h2.copyWith(fontWeight: FontWeight.w800)),
-            Text('إدارة حجوزاتك الطبية', style: AppTextStyles.bodySm),
-            const SizedBox(height: 12),
-            TabBar(
-              controller: _tab,
-              labelColor: AppColors.pPrimary,
-              unselectedLabelColor: AppColors.textSub,
-              indicatorColor: AppColors.pPrimary,
-              indicatorWeight: 2.5,
-              labelStyle: GoogleFonts.cairo(fontSize: 13, fontWeight: FontWeight.w700),
-              unselectedLabelStyle: GoogleFonts.cairo(fontSize: 13, fontWeight: FontWeight.w500),
-              tabs: const [Tab(text: 'القادمة (2)'), Tab(text: 'السابقة'), Tab(text: 'الملغاة')],
-            ),
-          ]),
-        ),
-        Expanded(child: TabBarView(controller: _tab, children: [
-          _AppointmentsList(onTap: (id) => Navigator.pushNamed(context, Routes.appointmentDetails, arguments: id)),
-          const Center(child: Text('لا توجد مواعيد سابقة', style: TextStyle(color: AppColors.textHint, fontFamily: 'Cairo'))),
-          const Center(child: Text('لا توجد مواعيد ملغاة',  style: TextStyle(color: AppColors.textHint, fontFamily: 'Cairo'))),
-        ])),
-      ]),
+      body: BlocBuilder<PatientCubit, PatientState>(
+        builder: (context, state) {
+          final loadedState = state is PatientLoaded ? state : null;
+          final allAppointments = loadedState?.appointments ?? [];
+          final isLoading = state is PatientLoading;
+
+          final upcoming = allAppointments.where((a) => 
+            a.status == 'pending' || a.status == 'confirmed' || a.status == 'waiting'
+          ).toList();
+          
+          final previous = allAppointments.where((a) => 
+            a.status == 'completed' || a.status == 'done'
+          ).toList();
+          
+          final cancelled = allAppointments.where((a) => 
+            a.status == 'cancelled'
+          ).toList();
+
+          return RefreshIndicator(
+            onRefresh: () async {
+              final profile = loadedState?.profile;
+              if (profile != null) {
+                await context.read<PatientCubit>().fetchHomeData(profile.id);
+              }
+            },
+            child: Column(children: [
+              // ── Header ──────────────────────────────────────
+              Container(
+                color: AppColors.white,
+                padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 8, right: 20, left: 20, bottom: 0),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('مواعيدي', style: AppTextStyles.h2.copyWith(fontWeight: FontWeight.w800)),
+                  Text('إدارة حجوزاتك الطبية', style: AppTextStyles.bodySm),
+                  const SizedBox(height: 12),
+                  TabBar(
+                    controller: _tab,
+                    labelColor: AppColors.pPrimary,
+                    unselectedLabelColor: AppColors.textSub,
+                    indicatorColor: AppColors.pPrimary,
+                    indicatorWeight: 2.5,
+                    labelStyle: GoogleFonts.cairo(fontSize: 13, fontWeight: FontWeight.w700),
+                    unselectedLabelStyle: GoogleFonts.cairo(fontSize: 13, fontWeight: FontWeight.w500),
+                    tabs: [
+                      Tab(text: 'القادمة (${upcoming.length})'),
+                      Tab(text: 'السابقة (${previous.length})'),
+                      Tab(text: 'الملغاة (${cancelled.length})'),
+                    ],
+                  ),
+                ]),
+              ),
+              Expanded(
+                child: isLoading && allAppointments.isEmpty
+                  ? const Center(child: CircularProgressIndicator())
+                  : TabBarView(controller: _tab, children: [
+                      _AppointmentsList(appointments: upcoming, emptyMsg: 'لا توجد مواعيد قادمة'),
+                      _AppointmentsList(appointments: previous, emptyMsg: 'لا توجد مواعيد سابقة'),
+                      _AppointmentsList(appointments: cancelled, emptyMsg: 'لا توجد مواعيد ملغاة'),
+                    ]),
+              ),
+            ]),
+          );
+        },
+      ),
     );
   }
 }
 
 class _AppointmentsList extends StatelessWidget {
-  final void Function(String id) onTap;
-  const _AppointmentsList({required this.onTap});
-
-  static const _data = [
-    _AD(Assets.iconsClinicHospital, Color(0xFFE6F7F5), 'عيادة الشفاء التخصصية', 'د. سالم العتيبي • أسنان', ApptStatus.confirmed, 'الأحد 6 أبريل',   '10:00 ص', 'السالمية', 'appt-001'),
-    _AD(Assets.iconsHeartCardiology,Color(0xFFEFF6FF), 'مركز الخليج للقلب',     'د. محمد الفضلي • قلب',   ApptStatus.pending,   'الاثنين 7 أبريل', '14:30',   'حولي',    'appt-002'),
-  ];
+  final List<AppointmentModel> appointments;
+  final String emptyMsg;
+  const _AppointmentsList({required this.appointments, required this.emptyMsg});
 
   @override
   Widget build(BuildContext context) {
+    if (appointments.isEmpty) {
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          SizedBox(height: MediaQuery.of(context).size.height * 0.25),
+          Center(child: Column(children: [
+            Image.asset(Assets.iconsDocumentFile, width: 64, color: AppColors.textHint.withOpacity(0.3)),
+            const SizedBox(height: 16),
+            Text(emptyMsg, style: GoogleFonts.cairo(color: AppColors.textHint, fontSize: 15)),
+          ])),
+        ],
+      );
+    }
+
     return ListView.builder(
       padding: const EdgeInsets.all(20),
-      itemCount: _data.length,
+      physics: const AlwaysScrollableScrollPhysics(),
+      itemCount: appointments.length,
       itemBuilder: (_, i) {
-        final a = _data[i];
+        final a = appointments[i];
+        final status = ApptStatusX.fromString(a.status);
+        final doctorName = a.doctor?.name ?? 'طبيب';
+        final specName = a.doctor?.specialty?.name ?? '';
+        
         return Padding(
           padding: const EdgeInsets.only(bottom: 14),
           child: AppCard(
-            onTap: () => onTap(a.id),
+            onTap: () => Navigator.pushNamed(context, Routes.appointmentDetails, arguments: a.id),
             padding: const EdgeInsets.all(18),
             child: Column(children: [
               Row(children: [
                 Container(
                   width: 50, height: 50,
-                  decoration: BoxDecoration(color: a.iconBg, borderRadius: BorderRadius.circular(15)),
+                  decoration: BoxDecoration(color: AppColors.pLight, borderRadius: BorderRadius.circular(15)),
                   child: Center(
-                    child: Image.asset(a.iconPath, width: 26, height: 26),
+                    child: Image.asset(Assets.iconsClinicHospital, width: 26, height: 26),
                   ),
                 ),
                 const SizedBox(width: 12),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(a.clinic, style: AppTextStyles.bodyMd.copyWith(fontSize: 15)),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(a.clinic?.name??'', style: AppTextStyles.bodyMd.copyWith(fontSize: 15)),
                   const SizedBox(height: 3),
-                  Text(a.doctor, style: AppTextStyles.caption),
+                  Text('$doctorName • $specName', style: AppTextStyles.caption),
                 ])),
-                StatusBadge(status: a.status),
+                StatusBadge(status: status),
               ]),
               const Divider(height: 24, color: AppColors.border),
               Row(children: [
@@ -103,13 +166,14 @@ class _AppointmentsList extends StatelessWidget {
                 const SizedBox(width: 14),
                 _MetaItem(Assets.iconsTimeClock, a.time),
                 const SizedBox(width: 14),
-                _MetaItem(Assets.iconsLocationPin, a.location),
+                _MetaItem(Assets.iconsLocationPin, 'الكويت'),
               ]),
               const SizedBox(height: 14),
               Row(children: [
-                Expanded(child: _ActionBtn(label: 'إلغاء الحجز', bg: AppColors.redLight, color: AppColors.red)),
+                if (status == ApptStatus.pending || status == ApptStatus.confirmed)
+                  Expanded(child: _ActionBtn(label: 'إلغاء الحجز', bg: AppColors.redLight, color: AppColors.red)),
                 const SizedBox(width: 10),
-                Expanded(child: _ActionBtn(label: 'التفاصيل', bg: AppColors.pLight, color: AppColors.pPrimary, onTap: () => onTap(a.id))),
+                Expanded(child: _ActionBtn(label: 'التفاصيل', bg: AppColors.pLight, color: AppColors.pPrimary, onTap: () => Navigator.pushNamed(context, Routes.appointmentDetails, arguments: a.id))),
               ]),
             ]),
           ),
@@ -171,149 +235,166 @@ class AppointmentDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.bg,
-      body: CustomScrollView(slivers: [
+    return BlocBuilder<PatientCubit, PatientState>(
+      builder: (context, state) {
+        final loadedState = state is PatientLoaded ? state : null;
+        final appointment = loadedState?.appointments?.firstWhere((a) => a.id == appointmentId);
 
-        // ── Hero ──────────────────────────────────────────
-        SliverToBoxAdapter(
-          child: Container(
-            decoration: const BoxDecoration(gradient: AppColors.patientGradient),
-            padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 12, right: 20, left: 20, bottom: 28),
-            child: Column(children: [
-              Row(children: [
-                GhostBackButton(onTap: () => Navigator.pop(context)),
-                const SizedBox(width: 10),
-                Text('تفاصيل الموعد', style: GoogleFonts.cairo(fontSize: 14, color: Colors.white70)),
-              ]),
-              const SizedBox(height: 20),
-              Row(children: [
-                Container(
-                  width: 60, height: 60,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.18),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: Colors.white.withOpacity(0.3), width: 2),
-                  ),
-                  child: Center(
-                    child: Image.asset(Assets.iconsClinicHospital, width: 30, height: 30),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('عيادة الشفاء التخصصية', style: GoogleFonts.cairo(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)),
-                  Text('أسنان • السالمية، الكويت', style: GoogleFonts.cairo(fontSize: 13, color: Colors.white70)),
-                ])),
-              ]),
-            ]),
-          ),
-        ),
+        if (appointment == null) {
+          return Scaffold(
+            appBar: AppBar(leading: AppBackButton()),
+            body: const Center(child: Text('الموعد غير موجود')),
+          );
+        }
 
-        // ── Status card ───────────────────────────────────
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-            child: AppCard(
-              padding: const EdgeInsets.all(16),
-              child: Row(children: [
-                Container(
-                  width: 40, height: 40,
-                  decoration: BoxDecoration(color: AppColors.cLight, borderRadius: BorderRadius.circular(12)),
-                  child: Center(
-                    child: Image.asset(Assets.iconsCheckmarkDone, width: 20, height: 20),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('حالة الموعد', style: AppTextStyles.label),
-                  const SizedBox(height: 2),
-                  Text('موعد مؤكد', style: AppTextStyles.h4.copyWith(color: AppColors.cPrimary)),
+        final doctor = appointment.doctor;
+        final status = ApptStatusX.fromString(appointment.status);
+
+        return Scaffold(
+          backgroundColor: AppColors.bg,
+          body: CustomScrollView(slivers: [
+            // ── Hero ──────────────────────────────────────────
+            SliverToBoxAdapter(
+              child: Container(
+                decoration: const BoxDecoration(gradient: AppColors.patientGradient),
+                padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 12, right: 20, left: 20, bottom: 28),
+                child: Column(children: [
+                  Row(children: [
+                    GhostBackButton(onTap: () => Navigator.pop(context)),
+                    const SizedBox(width: 10),
+                    Text('تفاصيل الموعد', style: GoogleFonts.cairo(fontSize: 14, color: Colors.white70)),
+                  ]),
+                  const SizedBox(height: 20),
+                  Row(children: [
+                    Container(
+                      width: 60, height: 60,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.18),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: Colors.white.withOpacity(0.3), width: 2),
+                      ),
+                      child: Center(
+                        child: Image.asset(Assets.iconsClinicHospital, width: 30, height: 30),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(appointment.clinic?.name ?? 'العيادة الطبية', style: GoogleFonts.cairo(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)),
+                      Text('${doctor?.specialty?.name ?? ""} • الكويت', style: GoogleFonts.cairo(fontSize: 13, color: Colors.white70)),
+                    ])),
+                  ]),
                 ]),
-              ]),
-            ),
-          ),
-        ),
-
-        // ── Quick actions ─────────────────────────────────
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-            child: Row(children: [
-              _QuickAction(Assets.iconsPhoneCall,              'اتصال'),
-              const SizedBox(width: 10),
-              _QuickAction(Assets.iconsPatientNavAppointments,'التقويم'),
-              const SizedBox(width: 10),
-              _QuickAction(Assets.iconsDocumentFile,           'مشاركة'),
-              const SizedBox(width: 10),
-              _QuickAction(Assets.iconsLocationPin,            'الاتجاهات'),
-            ]),
-          ),
-        ),
-
-        // ── Appointment details ───────────────────────────
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-            child: AppCard(
-              padding: const EdgeInsets.all(18),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('تفاصيل الموعد', style: AppTextStyles.label),
-                const SizedBox(height: 14),
-                InfoRow(icon: Icons.person_rounded,          iconBg: AppColors.pLight,   label: 'الطبيب',   value: 'د. سالم العتيبي'),
-                InfoRow(icon: Icons.calendar_today_rounded,  iconBg: AppColors.pLight,   label: 'التاريخ',  value: 'الأحد، 6 أبريل 2026'),
-                InfoRow(icon: Icons.access_time_rounded,     iconBg: AppColors.pLight,   label: 'الوقت',    value: '10:00 صباحاً'),
-                InfoRow(icon: Icons.location_on_rounded,     iconBg: AppColors.pLight,   label: 'الموقع',   value: 'السالمية، شارع الخليج'),
-                InfoRow(icon: Icons.medical_services_rounded,iconBg: AppColors.pLight,   label: 'التخصص',   value: 'أسنان تجميلية', isLast: true),
-              ]),
-            ),
-          ),
-        ),
-
-        // ── Payment details ───────────────────────────────
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-            child: AppCard(
-              padding: const EdgeInsets.all(18),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('تفاصيل الدفع', style: AppTextStyles.label),
-                const SizedBox(height: 14),
-                InfoRow(icon: Icons.credit_card_rounded,  iconBg: AppColors.pLight,   label: 'رسوم الضمان',value: '5.000 د.ك'),
-                InfoRow(icon: Icons.tag_rounded,           iconBg: AppColors.pLight,   label: 'رقم الحجز', value: '#MW-2026-0847'),
-                InfoRow(icon: Icons.check_circle_rounded,  iconBg: AppColors.greenLight,label: 'الدفع',     value: 'تم الدفع ✓', isLast: true),
-              ]),
-            ),
-          ),
-        ),
-
-        // ── Cancellation policy ───────────────────────────
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.amberLight,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFFDE68A)),
               ),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('⚠️ سياسة الإلغاء', style: AppTextStyles.bodySm.copyWith(color: AppColors.amber, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 6),
-                Text('الإلغاء قبل 24 ساعة → استرداد كامل\nالإلغاء خلال 24 ساعة → لا يسترد المبلغ',
-                    style: AppTextStyles.caption.copyWith(color: const Color(0xFF92580A), height: 1.7)),
-              ]),
             ),
-          ),
-        ),
 
-        SliverPadding(
-          padding: const EdgeInsets.all(20),
-          sliver: SliverToBoxAdapter(
-            child: AppButton(label: '🚫 إلغاء الموعد واسترداد المبلغ', bg: AppColors.redLight, textColor: AppColors.red),
-          ),
-        ),
-      ]),
+            // ── Status card ───────────────────────────────────
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                child: AppCard(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(children: [
+                    Container(
+                      width: 40, height: 40,
+                      decoration: BoxDecoration(color: AppColors.cLight, borderRadius: BorderRadius.circular(12)),
+                      child: Center(
+                        child: Image.asset(Assets.iconsCheckmarkDone, width: 20, height: 20),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('حالة الموعد', style: AppTextStyles.label),
+                      const SizedBox(height: 2),
+                      StatusBadge(status: status),
+                    ]),
+                  ]),
+                ),
+              ),
+            ),
+
+            // ── Quick actions ─────────────────────────────────
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                child: Row(children: [
+                  _QuickAction(Assets.iconsPhoneCall,              'اتصال'),
+                  const SizedBox(width: 10),
+                  _QuickAction(Assets.iconsPatientNavAppointments,'التقويم'),
+                  const SizedBox(width: 10),
+                  _QuickAction(Assets.iconsDocumentFile,           'مشاركة'),
+                  const SizedBox(width: 10),
+                  _QuickAction(Assets.iconsLocationPin,            'الاتجاهات'),
+                ]),
+              ),
+            ),
+
+            // ── Appointment details ───────────────────────────
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                child: AppCard(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('تفاصيل الموعد', style: AppTextStyles.label),
+                    const SizedBox(height: 14),
+                    InfoRow(icon: Icons.person_rounded,          iconBg: AppColors.pLight,   label: 'الطبيب',   value: doctor?.name ?? '—'),
+                    InfoRow(icon: Icons.calendar_today_rounded,  iconBg: AppColors.pLight,   label: 'التاريخ',  value: appointment.date),
+                    InfoRow(icon: Icons.access_time_rounded,     iconBg: AppColors.pLight,   label: 'الوقت',    value: appointment.time),
+                    InfoRow(icon: Icons.location_on_rounded,     iconBg: AppColors.pLight,   label: 'الموقع',   value: 'الكويت، شارع الخليج'),
+                    InfoRow(icon: Icons.medical_services_rounded,iconBg: AppColors.pLight,   label: 'التخصص',   value: doctor?.specialty?.name ?? '—', isLast: true),
+                  ]),
+                ),
+              ),
+            ),
+
+            // ── Payment details ───────────────────────────────
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                child: AppCard(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('تفاصيل الدفع', style: AppTextStyles.label),
+                    const SizedBox(height: 14),
+                    InfoRow(icon: Icons.credit_card_rounded,  iconBg: AppColors.pLight,   label: 'رسوم الضمان',value: '5.000 د.ك'),
+                    InfoRow(icon: Icons.tag_rounded,           iconBg: AppColors.pLight,   label: 'رقم الحجز', value: appointment.bookingRef ?? '#MW-2026-0847'),
+                    InfoRow(icon: Icons.check_circle_rounded,  iconBg: AppColors.greenLight,label: 'الدفع',     value: 'تم الدفع ✓', isLast: true),
+                  ]),
+                ),
+              ),
+            ),
+
+            // ── Cancellation policy ───────────────────────────
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.amberLight,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFFDE68A)),
+                  ),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('⚠️ سياسة الإلغاء', style: AppTextStyles.bodySm.copyWith(color: AppColors.amber, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 6),
+                    Text('الإلغاء قبل 24 ساعة → استرداد كامل\nالإلغاء خلال 24 ساعة → لا يسترد المبلغ',
+                        style: AppTextStyles.caption.copyWith(color: const Color(0xFF92580A), height: 1.7)),
+                  ]),
+                ),
+              ),
+            ),
+
+            if (status == ApptStatus.pending || status == ApptStatus.confirmed)
+              SliverPadding(
+                padding: const EdgeInsets.all(20),
+                sliver: SliverToBoxAdapter(
+                  child: AppButton(label: '🚫 إلغاء الموعد واسترداد المبلغ', bg: AppColors.redLight, textColor: AppColors.red),
+                ),
+              ),
+          ]),
+        );
+      },
     );
   }
 }

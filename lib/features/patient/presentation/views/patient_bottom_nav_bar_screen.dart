@@ -10,7 +10,8 @@ import 'patient_profile_screen.dart';
 /// All 4 tabs live here via [IndexedStack].
 /// Navigated to via [Routes.patientHome].
 class PatientBottomNavBarScreen extends StatefulWidget {
-  const PatientBottomNavBarScreen({super.key});
+  final int initialIndex;
+  const PatientBottomNavBarScreen({super.key, this.initialIndex = 0});
 
   @override
   State<PatientBottomNavBarScreen> createState() =>
@@ -18,7 +19,13 @@ class PatientBottomNavBarScreen extends StatefulWidget {
 }
 
 class _PatientBottomNavBarScreenState extends State<PatientBottomNavBarScreen> {
-  int _index = 0;
+  late int _index;
+
+  @override
+  void initState() {
+    super.initState();
+    _index = widget.initialIndex;
+  }
 
   final _pages = const [
     PatientHomeScreen(),          // index 0 — الرئيسية
