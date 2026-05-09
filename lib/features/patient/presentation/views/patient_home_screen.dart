@@ -85,11 +85,10 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
           final specialties = loadedState.specialties ?? [];
           final clinics = loadedState.clinics ?? [];
           
-          // Find first upcoming appointment
-          final activeAppointments = (loadedState.appointments ?? [])
-              .where((a) => a.status != 'cancelled' && a.status != 'done')
-              .toList();
-          final upcomingAppointment = activeAppointments.isNotEmpty ? activeAppointments.first : null;
+          // The new home API returns pre-filtered upcoming appointments
+          final upcomingAppointment = (loadedState.appointments != null && loadedState.appointments!.isNotEmpty) 
+              ? loadedState.appointments!.first 
+              : null;
 
           return RefreshIndicator(
             onRefresh: _loadData,
@@ -184,9 +183,9 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                             const SizedBox(width: 12),
                             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Text('موعدك القادم', style: GoogleFonts.cairo(fontSize: 12, color: Colors.white70)),
-                              Text('${upcomingAppointment.date} ${upcomingAppointment.doctor?.name}',
+                              Text('${upcomingAppointment.date} • ${upcomingAppointment.visitType ?? "موعد"}',
                                   style: GoogleFonts.cairo(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
-                              Text('${upcomingAppointment.time}AM    ${upcomingAppointment.status}'
+                              Text('${upcomingAppointment.time}AM • ${upcomingAppointment.doctor?.name ?? "طبيب"}'
                                   , style: GoogleFonts.cairo(fontSize: 12, color: Colors.white70)),
                             ])),
                             Container(
@@ -204,13 +203,42 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                     ),
                   ),
 
+                // ── Stats Row ────────────────────────────────────
+                // if (loadedState.stats != null)
+                //   SliverToBoxAdapter(
+                //     child: Padding(
+                //       padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
+                //       child: Row(
+                //         children: [
+                //           _StatItem(
+                //             label: 'القادمة',
+                //             value: loadedState.stats!['upcoming_count']?.toString() ?? '0',
+                //             color: AppColors.pPrimary,
+                //           ),
+                //           const SizedBox(width: 12),
+                //           _StatItem(
+                //             label: 'المكتملة',
+                //             value: loadedState.stats!['completed']?.toString() ?? '0',
+                //             color: AppColors.green,
+                //           ),
+                //           const SizedBox(width: 12),
+                //           _StatItem(
+                //             label: 'الإجمالي',
+                //             value: loadedState.stats!['total']?.toString() ?? '0',
+                //             color: AppColors.amber,
+                //           ),
+                //         ],
+                //       ),
+                //     ),
+                //   ),
+
                 // ── Specialties scroll ───────────────────────────
                 if (specialties.isNotEmpty) ...[
                   SliverToBoxAdapter(
                     child: SectionRow(
                       title: 'التخصصات',
-                      actionLabel: 'عرض الكل',
-                      onAction: () => Navigator.pushNamed(context, Routes.specialtyScreen, arguments: ''),
+                      // actionLabel: 'عرض الكل',
+                      // onAction: () => Navigator.pushNamed(context, Routes.specialtyScreen, arguments: ''),
                     ),
                   ),
                   SliverToBoxAdapter(
@@ -259,7 +287,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
 
               // ── Nearby clinics ───────────────────────────────
               if (clinics.isNotEmpty) ...[
-                SliverToBoxAdapter(child: SectionRow(title: 'عيادات قريبة', actionLabel: 'عرض الكل')),
+                SliverToBoxAdapter(child: SectionRow(title: 'عيادات مقترحة',)),
                 SliverList(
                   delegate: SliverChildBuilderDelegate(
                     (_, i) {
@@ -379,6 +407,34 @@ class _MetaBadgePng extends StatelessWidget {
         const SizedBox(width: 4),
         Text(label, style: AppTextStyles.label.copyWith(color: AppColors.textSub, fontSize: 11)),
       ]),
+    );
+  }
+}
+
+class _StatItem extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color color;
+
+  const _StatItem({required this.label, required this.value, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: AppColors.cardShadow,
+        ),
+        child: Column(
+          children: [
+            Text(value, style: GoogleFonts.cairo(fontSize: 20, fontWeight: FontWeight.w800, color: color)),
+            Text(label, style: AppTextStyles.caption.copyWith(fontSize: 11)),
+          ],
+        ),
+      ),
     );
   }
 }

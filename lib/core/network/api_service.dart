@@ -176,22 +176,6 @@ class ApiService {
     return response;
   }
 
-  Future<dynamic> getPatientAppointments({
-    required String patientId,
-    String? status,
-  }) async {
-    final Map<String, dynamic> queryParameters = {'patient_id': patientId};
-    if (status != null && status.isNotEmpty) {
-      queryParameters['status'] = status;
-    }
-
-    final response = await _processRequest(() => _dio.get(
-          ApiConstants.appointments,
-          queryParameters: queryParameters,
-        ));
-    if (response is Map && response.containsKey('data')) return response['data'];
-    return response;
-  }
 
   Future<Map<String, dynamic>> createAppointment({
     required String patientId,
@@ -214,8 +198,18 @@ class ApiService {
         ));
   }
 
-  Future<dynamic> getAppointmentDetails(String appointmentId) async {
-    final response = await _processRequest(() => _dio.get('${ApiConstants.appointments}/$appointmentId'));
+
+
+  Future<dynamic> getAppointments(String patientId, {String? status}) async {
+    final Map<String, dynamic> queryParameters = {'patient_id': patientId};
+    if (status != null && status.isNotEmpty) {
+      queryParameters['status'] = status;
+    }
+
+    final response = await _processRequest(() => _dio.get(
+          ApiConstants.appointments,
+          queryParameters: queryParameters,
+        ));
     if (response is Map && response.containsKey('data')) return response['data'];
     return response;
   }
@@ -388,6 +382,7 @@ class ApiService {
   Future<Map<String, dynamic>> createMedicalRecord({
     required String patientId,
     required String clinicId,
+    String? appointmentId,
     required String diagnosis,
     required String medicines,
     required String procedure,
@@ -402,6 +397,7 @@ class ApiService {
           data: {
             'patient_id': patientId,
             'clinic_id': clinicId,
+            if (appointmentId != null) 'appointment_id': appointmentId,
             'diagnosis': diagnosis,
             'medicines': medicines,
             'procedure': procedure,
@@ -448,6 +444,53 @@ class ApiService {
             'date': date,
           },
         ));
+    if (response is Map && response.containsKey('data')) return response['data'];
+    return response;
+  }
+  
+  Future<dynamic> getAppointmentsByDate({
+    required String clinicId,
+    required String date,
+  }) async {
+    final response = await _processRequest(() => _dio.get(
+          ApiConstants.appointmentsByDate,
+          queryParameters: {
+            'clinic_id': clinicId,
+            'date': date,
+          },
+        ));
+    if (response is Map && response.containsKey('data')) return response['data'];
+    return response;
+  }
+
+  Future<dynamic> getPatientHome(String patientId) async {
+    final response = await _processRequest(() => _dio.get(
+          ApiConstants.patientHome,
+          queryParameters: {'patient_id': patientId},
+        ));
+    if (response is Map && response.containsKey('data')) return response['data'];
+    return response;
+  }
+
+  Future<dynamic> getPatientRecords(String patientId) async {
+    final response = await _processRequest(() => _dio.get(
+          ApiConstants.medicalRecords,
+          queryParameters: {'patient_id': patientId},
+        ));
+    if (response is Map && response.containsKey('data')) return response['data'];
+    return response;
+  }
+
+  Future<dynamic> getPatientRecordDetails(String recordId) async {
+    final response = await _processRequest(() => _dio.get('${ApiConstants.medicalRecords}/$recordId'));
+    if (response is Map && response.containsKey('data')) return response['data'];
+    return response;
+  }
+
+
+
+  Future<dynamic> getAppointmentDetails(String appointmentId) async {
+    final response = await _processRequest(() => _dio.get('${ApiConstants.appointments}/$appointmentId'));
     if (response is Map && response.containsKey('data')) return response['data'];
     return response;
   }

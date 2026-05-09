@@ -4,7 +4,8 @@ import '../../data/models/appointment_model.dart';
 
 // ── Patient views ─────────────────────────────────────────────────────────
 import '../../core/widgets/app_widgets.dart';
-import '../../features/patient/presentation/model/mdeical_record_model.dart';
+import '../../features/clinic/presentation/views/add_medical_record_screen.dart';
+import '../../data/models/medical_record_model.dart';
 import '../../features/patient/presentation/views/medical_record_details_screen.dart';
 import '../../features/patient/presentation/views/medical_record_screen.dart';
 import '../../features/patient/presentation/views/splash_screen.dart';
@@ -97,8 +98,8 @@ class RouteGenerator {
         return _page(const MedicalRecordsScreen());
 
       case Routes.medicalRecordDetail:
-        final record = settings.arguments as MedicalRecordModel;
-        return _page(MedicalRecordDetailScreen(record: record));
+        final String recordId = settings.arguments as String? ?? '';
+        return _page(MedicalRecordDetailScreen(recordId: recordId));
 
       case Routes.payment:
         final String appointmentId = settings.arguments as String? ?? '';
@@ -146,6 +147,12 @@ class RouteGenerator {
         final String doctorId = settings.arguments as String? ?? '';
         return _page(ClinicDoctorDetailsScreen(doctorId: doctorId));
 
+      case Routes.addMedicalRecord:
+        final args = settings.arguments as Map<String, dynamic>? ?? {};
+        return _page(AddMedicalRecordScreen(
+          patientId:   args['patientId']?.toString() ?? '',
+          patientName: args['patientName']?.toString() ?? '',
+        ));
       default:
         return _undefinedRoute();
     }

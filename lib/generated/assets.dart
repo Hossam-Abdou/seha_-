@@ -2,9 +2,12 @@
 class Assets {
   Assets._();
 
+  static const String assetsIcons = 'assets/icons.zip';
+  static const String assetsIconsAppLogoMedicalCross = 'assets/icons/app_logo_medical_cross.svg';
   static const String assetsSvgAppLogoMedicalCross = 'assets/svg/app_logo_medical_cross.svg';
   static const String fontsREADME = 'assets/fonts/README.md';
   static const String iconsAddPlus = 'assets/icons/add_plus.png';
+  static const String iconsAppLogoMedicalCross = 'assets/icons/app_logo_medical_cross.png';
   static const String iconsApplePay = 'assets/icons/apple_pay.png';
   static const String iconsBloodType = 'assets/icons/blood_type.png';
   static const String iconsBonesOrthopedics = 'assets/icons/bones_orthopedics.png';
@@ -44,10 +47,12 @@ class Assets {
   static const String iconsPatientPerson = 'assets/icons/patient_person.png';
   static const String iconsPaymentCard = 'assets/icons/payment_card.png';
   static const String iconsPediatricsChildren = 'assets/icons/pediatrics_children.png';
+  static const String iconsPending = 'assets/icons/pending.png';
   static const String iconsPhoneCall = 'assets/icons/phone_call.png';
   static const String iconsPremiumDiamond = 'assets/icons/premium_diamond.png';
   static const String iconsPriceMoney = 'assets/icons/price_money.png';
   static const String iconsREADME = 'assets/icons/README.md';
+  static const String iconsSearchIcon = 'assets/icons/search_icon.svg';
   static const String iconsSecurityLock = 'assets/icons/security_lock.png';
   static const String iconsStatsChart = 'assets/icons/stats_chart.png';
   static const String iconsTargetGoal = 'assets/icons/target_goal.png';
@@ -58,5 +63,6 @@ class Assets {
   static const String svgSearchIcon = 'assets/svg/search_icon.svg';
   static const String translationsAr = 'assets/translations/ar.json';
   static const String translationsEn = 'assets/translations/en.json';
+  static const String pending = 'assets/icons/pending.png';
 
 }

@@ -267,7 +267,7 @@ class StatusBadge extends StatelessWidget {
     final (label, bg, color) = switch (status) {
       ApptStatus.confirmed => ('مؤكد ✓',   AppColors.cLight,      AppColors.cPrimary),
       ApptStatus.pending   => ('منتظر ⏳',  AppColors.amberLight,  AppColors.amber),
-      ApptStatus.waiting   => ('بالعيادة',  const Color(0xFFF3F0FF), const Color(0xFF7C3AED)),
+      ApptStatus.waiting   => ('بالعيادة🚶',  const Color(0xFFF3F0FF), const Color(0xFF7C3AED)),
       ApptStatus.done      => ('تم ✓',      AppColors.greenLight,  AppColors.green),
       ApptStatus.cancelled => ('ملغي ✕',   AppColors.redLight,    AppColors.red),
     };

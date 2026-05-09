@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../cubits/patient_cubit.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../../config/routes/routes.dart';
 import 'patient_home_screen.dart';
@@ -40,7 +43,16 @@ class _PatientBottomNavBarScreenState extends State<PatientBottomNavBarScreen> {
       body: IndexedStack(index: _index, children: _pages),
       bottomNavigationBar: PatientBottomNav(
         index: _index,
-        onTap: (i) => setState(() => _index = i),
+        onTap: (i) async {
+          setState(() => _index = i);
+          if (i == 1) {
+             final prefs = await SharedPreferences.getInstance();
+             final userId = prefs.getString('user_id');
+             if (userId != null && mounted) {
+                context.read<PatientCubit>().fetchAppointments(userId);
+             }
+          }
+        },
       ),
     );
   }

@@ -18,6 +18,13 @@ class PatientLoaded extends PatientState {
   final List<String>? availableSlots;
   final bool? isClinicLoading;
   final bool? isSlotsLoading;
+  final Map<String, dynamic>? stats;
+  final bool? isRecordsLoading;
+  final bool? isRecordDetailLoading;
+  final MedicalRecordModel? selectedRecord;
+  final bool? isAppointmentsLoading;
+  final bool? isApptDetailLoading;
+  final AppointmentModel? selectedAppointment;
 
   PatientLoaded({
     this.specialties,
@@ -31,6 +38,13 @@ class PatientLoaded extends PatientState {
     this.isClinicLoading,
     this.isSlotsLoading,
     this.filteredClinics,
+    this.stats,
+    this.isRecordsLoading,
+    this.isRecordDetailLoading,
+    this.selectedRecord,
+    this.isAppointmentsLoading,
+    this.isApptDetailLoading,
+    this.selectedAppointment,
   });
 
   PatientLoaded copyWith({
@@ -45,6 +59,13 @@ class PatientLoaded extends PatientState {
     bool? isClinicLoading,
     bool? isSlotsLoading,
     List<ClinicModel>? filteredClinics,
+    Map<String, dynamic>? stats,
+    bool? isRecordsLoading,
+    bool? isRecordDetailLoading,
+    MedicalRecordModel? selectedRecord,
+    bool? isAppointmentsLoading,
+    bool? isApptDetailLoading,
+    AppointmentModel? selectedAppointment,
   }) {
     return PatientLoaded(
       specialties: specialties ?? this.specialties,
@@ -58,6 +79,13 @@ class PatientLoaded extends PatientState {
       isClinicLoading: isClinicLoading ?? this.isClinicLoading,
       isSlotsLoading: isSlotsLoading ?? this.isSlotsLoading,
       filteredClinics: filteredClinics ?? this.filteredClinics,
+      stats: stats ?? this.stats,
+      isRecordsLoading: isRecordsLoading ?? this.isRecordsLoading,
+      isRecordDetailLoading: isRecordDetailLoading ?? this.isRecordDetailLoading,
+      selectedRecord: selectedRecord ?? this.selectedRecord,
+      isAppointmentsLoading: isAppointmentsLoading ?? this.isAppointmentsLoading,
+      isApptDetailLoading: isApptDetailLoading ?? this.isApptDetailLoading,
+      selectedAppointment: selectedAppointment ?? this.selectedAppointment,
     );
   }
 }
@@ -77,6 +105,13 @@ class PatientActionSuccess extends PatientLoaded {
           availableSlots: state.availableSlots,
           isClinicLoading: state.isClinicLoading,
           isSlotsLoading: state.isSlotsLoading,
+          stats: state.stats,
+          isRecordsLoading: state.isRecordsLoading,
+          isRecordDetailLoading: state.isRecordDetailLoading,
+          selectedRecord: state.selectedRecord,
+          isAppointmentsLoading: state.isAppointmentsLoading,
+          isApptDetailLoading: state.isApptDetailLoading,
+          selectedAppointment: state.selectedAppointment,
         );
 }
 
@@ -95,10 +130,42 @@ class PatientBookingSuccess extends PatientLoaded {
           availableSlots: state.availableSlots,
           isClinicLoading: state.isClinicLoading,
           isSlotsLoading: state.isSlotsLoading,
+          stats: state.stats,
+          isRecordsLoading: state.isRecordsLoading,
+          isRecordDetailLoading: state.isRecordDetailLoading,
+          selectedRecord: state.selectedRecord,
+          isAppointmentsLoading: state.isAppointmentsLoading,
+          isApptDetailLoading: state.isApptDetailLoading,
+          selectedAppointment: state.selectedAppointment,
         );
 }
 
 class PatientError extends PatientState {
   final String message;
   PatientError(this.message);
+}
+
+class PatientActionError extends PatientLoaded {
+  final String message;
+  PatientActionError(this.message, PatientLoaded state)
+      : super(
+          specialties: state.specialties,
+          clinics: state.clinics,
+          filteredClinics: state.filteredClinics,
+          doctors: state.doctors,
+          appointments: state.appointments,
+          medicalRecords: state.medicalRecords,
+          profile: state.profile,
+          selectedClinic: state.selectedClinic,
+          availableSlots: state.availableSlots,
+          isClinicLoading: state.isClinicLoading,
+          isSlotsLoading: state.isSlotsLoading,
+          stats: state.stats,
+          isRecordsLoading: state.isRecordsLoading,
+          isRecordDetailLoading: state.isRecordDetailLoading,
+          selectedRecord: state.selectedRecord,
+          isAppointmentsLoading: state.isAppointmentsLoading,
+          isApptDetailLoading: state.isApptDetailLoading,
+          selectedAppointment: state.selectedAppointment,
+        );
 }

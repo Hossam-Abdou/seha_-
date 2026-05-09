@@ -1,18 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:intl/intl.dart' as intl;
 import '../../../../config/routes/routes.dart';
 import '../../../../core/app_colors/app_colors.dart';
 import '../../../../core/widgets/app_widgets.dart';
-
-// Maps _SchedStatus → ApptStatus so we can pass it to the detail screen
-ApptStatus _toApptStatus(_SchedStatus s) => switch (s) {
-  _SchedStatus.done      => ApptStatus.done,
-  _SchedStatus.confirmed => ApptStatus.confirmed,
-  _SchedStatus.pending   => ApptStatus.pending,
-  _SchedStatus.cancelled => ApptStatus.cancelled,
-  _SchedStatus.waiting   => ApptStatus.waiting,
-};
-
+import '../../../../data/models/appointment_model.dart';
+import '../cubits/clinic_cubit.dart';
+ 
 class ClinicScheduleScreen extends StatefulWidget {
   const ClinicScheduleScreen({super.key});
   @override
@@ -21,130 +16,269 @@ class ClinicScheduleScreen extends StatefulWidget {
 
 class _ClinicScheduleScreenState extends State<ClinicScheduleScreen> {
   int _selectedDay = 0;
+  final List<DateTime> _days = [];
 
-  static const _days = [
-    ('أحد',    '6',  12),
-    ('اثنين',  '7',  8),
-    ('ثلاثاء', '8',  10),
-    ('أربعاء', '9',  6),
-    ('خميس',   '10', 9),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _generateDays();
+    _loadData();
+  }
 
-  static const _schedule = [
-    _SchedItem('أحمد الكندري',  'د. سالم العتيبي • أسنان تجميلية',  '9:30',  'ص', _SchedStatus.done,      'p-001'),
-    _SchedItem('فاطمة العنزي', 'د. نورة المطيري • تقويم',            '10:00', 'ص', _SchedStatus.confirmed, 'p-002'),
-    _SchedItem('محمد الشمري',  'د. فهد الرشيدي • جراحة فم',          '10:30', 'ص', _SchedStatus.pending,   'p-003'),
-    _SchedItem('نوف المطيري',  'د. سالم العتيبي • أسنان',            '11:00', 'ص', _SchedStatus.confirmed, 'p-004'),
-    _SchedItem('خالد البدر',   'د. نورة المطيري • تقويم',             '4:00',  'م', _SchedStatus.cancelled, 'p-005'),
-    _SchedItem('سارة العجمي',  'د. فهد الرشيدي • جراحة',             '4:30',  'م', _SchedStatus.waiting,   'p-006'),
-  ];
+  void _generateDays() {
+    final now = DateTime.now();
+    for (int i = 0; i < 7; i++) {
+      _days.add(now.add(Duration(days: i)));
+    }
+  }
+
+  Future<void> _loadData() async {
+    if (_days.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    final clinicId = prefs.getString('user_id');
+    if (clinicId != null && mounted) {
+      // Ensure index is within bounds
+      if (_selectedDay >= _days.length) _selectedDay = 0;
+      
+      final date = intl.DateFormat('yyyy-MM-dd').format(_days[_selectedDay]);
+      context.read<ClinicCubit>().fetchAppointmentsByDate(
+        clinicId: clinicId,
+        date: date,
+      );
+    }
+  }
+
+  String _getDayName(DateTime date) {
+    final now = DateTime.now();
+    if (date.year == now.year && date.month == now.month && date.day == now.day) {
+      return 'اليوم';
+    }
+    try {
+      return intl.DateFormat('EEEE', 'ar').format(date);
+    } catch (_) {
+      return '';
+    }
+  }
+
+  ApptStatus _parseStatus(String status) {
+    return switch (status.toLowerCase()) {
+      'completed' || 'done' => ApptStatus.done,
+      'confirmed' => ApptStatus.confirmed,
+      'pending'   => ApptStatus.pending,
+      'cancelled' => ApptStatus.cancelled,
+      'waiting'   => ApptStatus.waiting,
+      _           => ApptStatus.pending,
+    };
+  }
+
+  Future<void> _selectCustomDate() async {
+    if (_days.isEmpty) _generateDays();
+    if (_days.isEmpty) return;
+
+    final initialDate = (_selectedDay < _days.length) ? _days[_selectedDay] : _days[0];
+
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: initialDate,
+      firstDate: DateTime.now().subtract(const Duration(days: 365)),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: AppColors.cPrimary,
+              onPrimary: Colors.white,
+              onSurface: AppColors.text,
+            ),
+            textButtonTheme: TextButtonThemeData(
+              style: TextButton.styleFrom(foregroundColor: AppColors.cPrimary),
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (picked != null) {
+      // Check if picked date is already in _days
+      int index = -1;
+      for (int i = 0; i < _days.length; i++) {
+        if (_days[i].year == picked.year && _days[i].month == picked.month && _days[i].day == picked.day) {
+          index = i;
+          break;
+        }
+      }
+
+      if (index != -1) {
+        setState(() => _selectedDay = index);
+      } else {
+        // If not in range, regenerate _days around that date
+        final List<DateTime> newDays = [];
+        for (int i = 0; i < 7; i++) {
+          newDays.add(picked.add(Duration(days: i)));
+        }
+        setState(() {
+          _days.clear();
+          _days.addAll(newDays);
+          _selectedDay = 0;
+        });
+      }
+      _loadData();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.bg,
-      body: Column(children: [
-        // ── Header ──────────────────────────────────────
-        Container(
-          color: AppColors.white,
-          padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 12, right: 20, left: 20, bottom: 0),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('إدارة الجدول', style: AppTextStyles.h3.copyWith(fontWeight: FontWeight.w800)),
-            Text('اضغط على المريض لعرض التفاصيل', style: AppTextStyles.bodySm),
-            const SizedBox(height: 14),
-            // Day selector
-            SizedBox(
-              height: MediaQuery.sizeOf(context).height*0.1,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: _days.length,
-                itemBuilder: (_, i) {
-                  final (dayName, num, count) = _days[i];
-                  final isActive = _selectedDay == i;
-                  return GestureDetector(
-                    onTap: () => setState(() => _selectedDay = i),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      margin: EdgeInsets.only(left: i < _days.length - 1 ? 10 : 0),
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: isActive ? AppColors.cPrimary : AppColors.bg,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: isActive ? AppColors.cPrimary : AppColors.border, width: 1.5),
-                      ),
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Text(dayName, style: AppTextStyles.label.copyWith(color: isActive ? Colors.white70 : AppColors.textSub, fontSize: 11)),
-                        Text(num, style: TextStyle(fontFamily: 'Cairo', fontSize: 18, fontWeight: FontWeight.w800, color: isActive ? Colors.white : AppColors.text)),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                          decoration: BoxDecoration(
-                            color: isActive ? Colors.white.withOpacity(0.2) : AppColors.cLight,
-                            borderRadius: BorderRadius.circular(100),
-                          ),
-                          child: Text('$count', style: TextStyle(fontFamily: 'Cairo', fontSize: 10, fontWeight: FontWeight.w700, color: isActive ? Colors.white : AppColors.cPrimary)),
+      body: BlocBuilder<ClinicCubit, ClinicState>(
+        builder: (context, state) {
+          final isLoading = state is ClinicLoading;
+          final appointments = (state is ClinicLoaded) ? (state.appointments ?? <AppointmentModel>[]) : <AppointmentModel>[];
+
+          return Column(children: [
+            // ── Header ──────────────────────────────────────
+            Container(
+              color: AppColors.white,
+              padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 12, right: 20, left: 20, bottom: 0),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('إدارة الجدول', style: AppTextStyles.h3.copyWith(fontWeight: FontWeight.w800)),
+                        Text('اضغط على المريض لعرض التفاصيل', style: AppTextStyles.bodySm),
+                      ],
+                    ),
+                    IconButton(
+                      onPressed: _selectCustomDate,
+                      padding: EdgeInsets.zero,
+                      icon: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.cPrimary.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.cPrimary.withOpacity(0.2)),
                         ),
+                        child: const Icon(Icons.calendar_month_rounded, color: AppColors.cPrimary, size: 22),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                // Day selector
+                SizedBox(
+                  height: 90,
+                  child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _days.length,
+                    itemBuilder: (_, i) {
+                      final date = _days[i];
+                      final isActive = _selectedDay == i;
+                      return GestureDetector(
+                        onTap: () {
+                          setState(() => _selectedDay = i);
+                          _loadData();
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          margin: EdgeInsets.only(left: i < _days.length - 1 ? 10 : 0),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: isActive ? AppColors.cPrimary : AppColors.bg,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: isActive ? AppColors.cPrimary : AppColors.border, width: 1.5),
+                          ),
+                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                            Text(_getDayName(date), style: AppTextStyles.label.copyWith(color: isActive ? Colors.white70 : AppColors.textSub, fontSize: 11)),
+                            Text(intl.DateFormat('d').format(date), style: TextStyle(fontFamily: 'Cairo', fontSize: 18, fontWeight: FontWeight.w800, color: isActive ? Colors.white : AppColors.text)),
+                            if (isActive && isLoading)
+                              const SizedBox(width: 10, height: 10, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                          ]),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 10),
+                // Legend
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(children: const [
+                    _LegendChip('تم ✓',     AppColors.greenLight,  AppColors.green),
+                    SizedBox(width: 6),
+                    _LegendChip('مؤكد',     AppColors.cLight,      AppColors.cPrimary),
+                    SizedBox(width: 6),
+                    _LegendChip('منتظر ⏳', AppColors.amberLight,  AppColors.amber),
+                    SizedBox(width: 6),
+                    _LegendChip('ملغي ✕',  AppColors.redLight,    AppColors.red),
+                  ]),
+                ),
+                const SizedBox(height: 10),
+              ]),
+            ),
+
+            // ── Schedule list ────────────────────────────────
+            Expanded(
+              child: isLoading && appointments.isEmpty
+                  ? const Center(child: CircularProgressIndicator())
+                  : appointments.isEmpty
+                  ? Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.event_busy_rounded, size: 64, color: AppColors.border),
+                    const SizedBox(height: 16),
+                    Text('لا توجد مواعيد لهذا اليوم', style: AppTextStyles.body.copyWith(color: AppColors.textHint)),
+                  ],
+                ),
+              )
+                  : ListView.builder(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.all(16),
+                itemCount: appointments.length,
+                itemBuilder: (_, i) {
+                  final appt = appointments[i];
+                  final status = _parseStatus(appt.status);
+                  
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: AppCard(
+                      onTap: () => Navigator.pushNamed(context, Routes.clinicPatientDetail,
+                          arguments: {
+                            'patientId': appt.patientId ?? '', 
+                            'initialStatus': status,
+                            'appointment': appt,
+                          }),
+                      padding: const EdgeInsets.all(14),
+                      child: Row(children: [
+                        Container(
+                          width: 60, height: 46,
+                          decoration: BoxDecoration(color: AppColors.cLight, borderRadius: BorderRadius.circular(12)),
+                          child: Center(
+                            child: Text(appt.time, 
+                                style: const TextStyle(fontFamily: 'Cairo', fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.cPrimary)),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(appt.patient?.name ?? 'مريض', style: AppTextStyles.bodyMd),
+                          Text(appt.doctor?.name ?? 'طبيب', style: AppTextStyles.caption),
+                        ])),
+                        _SchedStatusBadge(status: status),
+                        const SizedBox(width: 6),
+                        const Icon(Icons.arrow_forward_ios_rounded, size: 13, color: AppColors.textHint),
                       ]),
                     ),
                   );
                 },
               ),
             ),
-            const SizedBox(height: 10),
-            // Legend
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(children: const [
-                _LegendChip('تم ✓',     AppColors.greenLight,  AppColors.green),
-                SizedBox(width: 6),
-                _LegendChip('مؤكد',     AppColors.cLight,      AppColors.cPrimary),
-                SizedBox(width: 6),
-                _LegendChip('منتظر ⏳', AppColors.amberLight,  AppColors.amber),
-                SizedBox(width: 6),
-                _LegendChip('ملغي ✕',  AppColors.redLight,    AppColors.red),
-              ]),
-            ),
-            const SizedBox(height: 10),
-          ]),
-        ),
-
-        // ── Schedule list ────────────────────────────────
-        Expanded(
-          child: ListView.builder(
-            physics: BouncingScrollPhysics(),
-            padding: const EdgeInsets.all(16),
-            itemCount: _schedule.length,
-            itemBuilder: (_, i) {
-              final s = _schedule[i];
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: AppCard(
-                  onTap: () => Navigator.pushNamed(context, Routes.clinicPatientDetail,
-                      arguments: {'id': s.patientId, 'status': _toApptStatus(s.status)}),
-                  padding: const EdgeInsets.all(14),
-                  child: Row(children: [
-                    Container(
-                      width: 46, height: 46,
-                      decoration: BoxDecoration(color: AppColors.cLight, borderRadius: BorderRadius.circular(12)),
-                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Text(s.time, style: const TextStyle(fontFamily: 'Cairo', fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.cPrimary)),
-                        Text(s.period, style: const TextStyle(fontFamily: 'Cairo', fontSize: 10, color: AppColors.cPrimary)),
-                      ]),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(s.patient, style: AppTextStyles.bodyMd),
-                      Text(s.doctor, style: AppTextStyles.caption),
-                    ])),
-                    _SchedStatusBadge(status: s.status),
-                    const SizedBox(width: 6),
-                    const Icon(Icons.arrow_forward_ios_rounded, size: 13, color: AppColors.textHint),
-                  ]),
-                ),
-              );
-            },
-          ),
-        ),
-      ]),
+          ]);
+        },
+      ),
     );
   }
 }
@@ -164,20 +298,18 @@ class _LegendChip extends StatelessWidget {
   }
 }
 
-enum _SchedStatus { done, confirmed, pending, cancelled, waiting }
-
 class _SchedStatusBadge extends StatelessWidget {
-  final _SchedStatus status;
+  final ApptStatus status;
   const _SchedStatusBadge({required this.status});
 
   @override
   Widget build(BuildContext context) {
     final (label, bg, fg) = switch (status) {
-      _SchedStatus.done      => ('تم ✓',     AppColors.greenLight,  AppColors.green),
-      _SchedStatus.confirmed => ('مؤكد',     AppColors.cLight,      AppColors.cPrimary),
-      _SchedStatus.pending   => ('منتظر ⏳', AppColors.amberLight,  AppColors.amber),
-      _SchedStatus.cancelled => ('ملغي ✕',  AppColors.redLight,    AppColors.red),
-      _SchedStatus.waiting   => ('انتظار',   const Color(0xFFF3F0FF), const Color(0xFF7C3AED)),
+      ApptStatus.done      => ('تم ✓',     AppColors.greenLight,  AppColors.green),
+      ApptStatus.confirmed => ('مؤكد',     AppColors.cLight,      AppColors.cPrimary),
+      ApptStatus.pending   => ('منتظر ⏳', AppColors.amberLight,  AppColors.amber),
+      ApptStatus.cancelled => ('ملغي ✕',  AppColors.redLight,    AppColors.red),
+      ApptStatus.waiting   => ('انتظار',   const Color(0xFFF3F0FF), const Color(0xFF7C3AED)),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -185,10 +317,4 @@ class _SchedStatusBadge extends StatelessWidget {
       child: Text(label, style: TextStyle(fontFamily: 'Cairo', fontSize: 11, fontWeight: FontWeight.w700, color: fg)),
     );
   }
-}
-
-class _SchedItem {
-  final String patient, doctor, time, period, patientId;
-  final _SchedStatus status;
-  const _SchedItem(this.patient, this.doctor, this.time, this.period, this.status, this.patientId);
 }

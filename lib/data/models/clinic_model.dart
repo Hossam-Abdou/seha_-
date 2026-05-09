@@ -31,7 +31,7 @@ class ClinicModel {
       phone: json['phone']?.toString() ?? '',
       name: json['name'] ?? '',
       specialty: json['specialty'] != null ? SpecialtyModel.fromJson(json['specialty']) : null,
-      location: json['location'],
+      location: json['location'] ?? json['area'],
       price: json['price'] != null ? double.tryParse(json['price'].toString()) : null,
       rating: json['rating'] != null ? double.tryParse(json['rating'].toString()) : null,
       workingHours: json['working_hours'],

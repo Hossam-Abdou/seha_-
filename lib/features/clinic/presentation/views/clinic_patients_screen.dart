@@ -9,6 +9,7 @@ import '../cubits/clinic_cubit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../data/models/patient_model.dart';
 import '../../../../data/models/medical_record_model.dart';
+import 'add_medical_record_screen.dart';
 
 // ═══════════════════════════════════════════════════════════════════
 // PATIENTS LIST
@@ -62,14 +63,12 @@ class _ClinicPatientsScreenState extends State<ClinicPatientsScreen> {
 
           bool isLoading = state is ClinicLoading && patients.isEmpty;
 
-          // Search filtering
           final filtered = patients.where((p) {
             if (_ctrl.text.isEmpty) return true;
             return p.name.contains(_ctrl.text) || p.phone.contains(_ctrl.text);
           }).toList();
 
           return Column(children: [
-            // ── Blue header ──────────────────────────────────
             Container(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
@@ -84,7 +83,7 @@ class _ClinicPatientsScreenState extends State<ClinicPatientsScreen> {
                   left: 20,
                   bottom: 20),
               child:
-                  Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('المرضى',
                     style: const TextStyle(
                         fontFamily: 'Cairo',
@@ -98,89 +97,73 @@ class _ClinicPatientsScreenState extends State<ClinicPatientsScreen> {
                         fontSize: 13,
                         color: Colors.white.withOpacity(0.8))),
                 const SizedBox(height: 18),
-                Row(children: [
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.15),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                            color: Colors.white.withOpacity(0.2), width: 1.5),
-                      ),
-                      child: Row(children: [
-                        const Icon(Icons.search_rounded,
-                            color: Colors.white70, size: 20),
-                        const SizedBox(width: 10),
-                        Expanded(
-                            child: TextField(
-                          controller: _ctrl,
-                          style: const TextStyle(
-                              fontFamily: 'Cairo', color: Colors.white),
-                          decoration: const InputDecoration(
-                            hintText: 'ابحث بالاسم أو رقم الجوال...',
-                            hintStyle: TextStyle(
-                                fontFamily: 'Cairo',
-                                color: Colors.white54,
-                                fontSize: 13),
-                            border: InputBorder.none,
-                          ),
-                        )),
-                        if (_hasText)
-                          GestureDetector(
-                              onTap: () => _ctrl.clear(),
-                              child: const Icon(Icons.close,
-                                  size: 16, color: Colors.white70)),
-                      ]),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.15),
-                        borderRadius: BorderRadius.circular(12)),
-                    child: const Icon(Icons.filter_list_rounded,
-                        color: Colors.white),
-                  ),
-                ]),
+                Row(
+                    children: [
+                      Expanded(
+                          child: TextField(
+                            onTapUpOutside: (event) => FocusScope.of(context).unfocus(),
+                            controller: _ctrl,
+                            style: const TextStyle(
+                                fontFamily: 'Cairo', color: Colors.white),
+                            decoration: InputDecoration(
+                              enabledBorder: OutlineInputBorder(
+                                borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+                                borderRadius: const BorderRadius.all(Radius.circular(12)),
+                              ),
+                              focusedBorder:  OutlineInputBorder(
+                                borderSide: BorderSide(color:Colors.white.withOpacity(0.2)),
+                                borderRadius: BorderRadius.all(Radius.circular(12)),
+                              ),
+                              prefixIcon: const Icon(Icons.search_rounded,color: Colors.white70, size: 20,),
+                              fillColor: Colors.transparent,
+                              hintText: 'ابحث بالاسم أو رقم الجوال...',
+                              hintStyle: const TextStyle(
+                                  fontFamily: 'Cairo',
+                                  color: Colors.white54,
+                                  fontSize: 13),
+                              border: InputBorder.none,
+                            ),
+                          )),
+                      if (_hasText)
+                        GestureDetector(
+                            onTap: () => _ctrl.clear(),
+                            child: const Icon(Icons.close,
+                                size: 20, color: Colors.white70)),
+                    ]),
               ]),
             ),
-
-            // ── Patients List ────────────────────────────────
             Expanded(
               child: isLoading
                   ? const Center(child: CircularProgressIndicator())
                   : filtered.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Image.asset(Assets.iconsPatientPerson,
-                                  width: 64, height: 64, color: AppColors.border),
-                              const SizedBox(height: 16),
-                              Text(_hasText ? 'لا توجد نتائج للبحث' : 'لا يوجد مرضى حالياً',
-                                  style: AppTextStyles.body),
-                            ],
-                          ),
-                        )
-                      : ListView.separated(
-                          padding: const EdgeInsets.all(20),
-                          itemCount: filtered.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 12),
-                          itemBuilder: (context, i) {
-                            final p = filtered[i];
-                            return _PatientItem(
-                              patient: p,
-                              onTap: () => Navigator.pushNamed(
-                                context,
-                                Routes.clinicPatientDetail,
-                                arguments: {'patientId': p.id},
-                              ),
-                            );
-                          },
-                        ),
+                  ? Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Image.asset(Assets.iconsPatientPerson,
+                        width: 64, height: 64, color: AppColors.border),
+                    const SizedBox(height: 16),
+                    Text(_hasText ? 'لا توجد نتائج للبحث' : 'لا يوجد مرضى حالياً',
+                        style: AppTextStyles.body),
+                  ],
+                ),
+              )
+                  : ListView.separated(
+                padding: const EdgeInsets.all(20),
+                itemCount: filtered.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 12),
+                itemBuilder: (context, i) {
+                  final p = filtered[i];
+                  return _PatientItem(
+                    patient: p,
+                    onTap: () => Navigator.pushNamed(
+                      context,
+                      Routes.clinicPatientDetail,
+                      arguments: {'patientId': p.id},
+                    ),
+                  );
+                },
+              ),
             ),
           ]);
         },
@@ -207,20 +190,20 @@ class _PatientItem extends StatelessWidget {
               color: AppColors.cLight, borderRadius: BorderRadius.circular(14)),
           child: Center(
               child:
-                  Image.asset(Assets.iconsPatientPerson, width: 26, height: 26)),
+              Image.asset(Assets.iconsPatientPerson, width: 26, height: 26)),
         ),
         const SizedBox(width: 14),
         Expanded(
             child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(patient.name,
-              style:
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(patient.name,
+                  style:
                   const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w700, fontSize: 15)),
-          const SizedBox(height: 2),
-          Text(patient.phone,
-              style: const TextStyle(
-                  fontFamily: 'Cairo', color: AppColors.textHint, fontSize: 13)),
-        ])),
+              const SizedBox(height: 2),
+              Text(patient.phone,
+                  style: const TextStyle(
+                      fontFamily: 'Cairo', color: AppColors.textHint, fontSize: 13)),
+            ])),
         const Icon(Icons.arrow_forward_ios_rounded,
             size: 14, color: AppColors.border),
       ]),
@@ -264,9 +247,10 @@ class _ClinicPatientDetailScreenState extends State<ClinicPatientDetailScreen> {
     final clinicId = prefs.getString('user_id');
     if (clinicId != null && mounted) {
       context.read<ClinicCubit>().fetchPatientDetails(
-            clinicId: clinicId,
-            patientId: widget.patientId,
-          );
+        clinicId: clinicId,
+        patientId: widget.patientId,
+      );
+      context.read<ClinicCubit>().fetchClinicHome(clinicId);
     }
   }
 
@@ -285,6 +269,7 @@ class _ClinicPatientDetailScreenState extends State<ClinicPatientDetailScreen> {
       body: BlocConsumer<ClinicCubit, ClinicState>(
         listener: (context, state) {
           if (state is ClinicActionSuccess) {
+            _loadData(); // Refresh patient details and home
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text(state.message, style: const TextStyle(fontFamily: 'Cairo'))),
             );
@@ -295,17 +280,26 @@ class _ClinicPatientDetailScreenState extends State<ClinicPatientDetailScreen> {
           }
         },
         builder: (context, state) {
-          final patientData = (state is ClinicLoaded) ? state.patientDetails : null;
-          final medicalRecords = (state is ClinicLoaded) ? state.patientMedicalRecords ?? <MedicalRecordModel>[] : <MedicalRecordModel>[];
-          final patientAppointments = (state is ClinicLoaded) ? state.patientAppointments ?? <AppointmentModel>[] : <AppointmentModel>[];
-          final summary = (state is ClinicLoaded) ? state.patientSummary : null;
+          final loadedState = state is ClinicLoaded ? state : null;
+          final patientData = loadedState?.patientDetails;
+          final patientAppointments = loadedState?.patientAppointments ?? <AppointmentModel>[];
+          final summary = loadedState?.patientSummary;
           final isLoading = state is ClinicLoading;
+
+          // Reactive status: find the current appointment in the state to get its latest status
+          final currentAppt = patientAppointments.cast<AppointmentModel?>().firstWhere(
+            (a) => a?.id == widget.appointment?.id,
+            orElse: () => widget.appointment,
+          );
+          
+          if (currentAppt != null) {
+            _status = ApptStatusX.fromString(currentAppt.status);
+          }
 
           final String patientName = patientData?.name ?? widget.appointment?.patient?.name ?? 'جاري التحميل...';
           final String patientPhone = patientData?.phone ?? widget.appointment?.patient?.phone ?? '...';
 
           return CustomScrollView(physics: const ClampingScrollPhysics(), slivers: [
-            // ── Blue hero ────────────────────────────────────
             SliverToBoxAdapter(
               child: Container(
                 decoration: const BoxDecoration(
@@ -356,8 +350,6 @@ class _ClinicPatientDetailScreenState extends State<ClinicPatientDetailScreen> {
                 ]),
               ),
             ),
-
-            // ── Appointment Info ──────────────────────────────
             if (widget.appointment != null)
               SliverToBoxAdapter(
                 child: Padding(
@@ -374,8 +366,6 @@ class _ClinicPatientDetailScreenState extends State<ClinicPatientDetailScreen> {
                       ])),
                 ),
               ),
-
-            // ── Patient Profile Info ──────────────────────────
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
@@ -389,28 +379,23 @@ class _ClinicPatientDetailScreenState extends State<ClinicPatientDetailScreen> {
                 ])),
               ),
             ),
-
-            // ── Patient Summary Stats ─────────────────────────
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
                 child: _PatientSummaryCard(summary: summary),
               ),
             ),
-
-            // ── Appointments History ──────────────────────────
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
                 child: _AppointmentsHistory(
                   appointments: patientAppointments,
                   isLoading: isLoading && patientAppointments.isEmpty,
+                  onRefresh: _loadData, // Pass the reload function down[cite: 1]
                 ),
               ),
             ),
-
-            // ── Dynamic Action buttons ───────────────────────
-            _buildActionButtons(),
+            _buildActionButtons(patientName: patientName),
             const SliverToBoxAdapter(child: SizedBox(height: 40)),
           ]);
         },
@@ -425,7 +410,19 @@ class _ClinicPatientDetailScreenState extends State<ClinicPatientDetailScreen> {
       color: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       elevation: 8,
-      onSelected: (ApptStatus newStatus) => setState(() => _status = newStatus),
+      onSelected: (ApptStatus newStatus) {
+        final apptId = widget.appointment?.id;
+        if (apptId != null) {
+          final statusStr = switch (newStatus) {
+            ApptStatus.pending => 'pending',
+            ApptStatus.confirmed => 'confirmed',
+            ApptStatus.waiting => 'waiting',
+            ApptStatus.done => 'completed',
+            ApptStatus.cancelled => 'cancelled',
+          };
+          context.read<ClinicCubit>().updateAppointmentStatus(apptId, statusStr);
+        }
+      },
       itemBuilder: (context) => ApptStatus.values.map((status) {
         final (sLabel, sColor) = switch (status) {
           ApptStatus.pending => ('بانتظار التأكيد', AppColors.amber),
@@ -456,51 +453,64 @@ class _ClinicPatientDetailScreenState extends State<ClinicPatientDetailScreen> {
     );
   }
 
-  Widget _buildActionButtons() {
+  Widget _buildActionButtons({String patientName = ''}) {
+    final apptId = widget.appointment?.id;
+    if (apptId == null) return const SliverToBoxAdapter(child: SizedBox.shrink());
+
     List<Widget> buttons = [];
     switch (_status) {
       case ApptStatus.pending:
         buttons = [
-          _ActionBtn('قبول الموعد', Icons.check_box_rounded, AppColors.cPrimary, AppColors.cLight, onTap: () => setState(() => _status = ApptStatus.confirmed)),
-          _ActionBtn('تذكير المريض', Icons.notification_important_rounded, AppColors.amber, AppColors.amberLight, onTap: () {}),
-          _ActionBtn('إعادة جدولة', Icons.calendar_month_rounded, AppColors.pPrimary, AppColors.pLight, onTap: () {}),
-          _ActionBtn('رفض الطلب', Icons.block_rounded, AppColors.red, AppColors.redLight, onTap: () => setState(() => _status = ApptStatus.cancelled)),
+          _ActionBtn(' تأكيد الموعد', Icons.check_circle_outline_rounded, AppColors.green, AppColors.greenLight,
+            onTap: () => context.read<ClinicCubit>().updateAppointmentStatus(apptId, 'confirmed')),
+          _ActionBtn(' إلغاء الموعد', Icons.cancel_outlined, AppColors.red, AppColors.redLight,
+            onTap: () => context.read<ClinicCubit>().updateAppointmentStatus(apptId, 'cancelled')),
         ];
         break;
       case ApptStatus.confirmed:
         buttons = [
-          _ActionBtn('وصل للعيادة', Icons.directions_walk_rounded, const Color(0xFF7C3AED), const Color(0xFFF3F0FF), onTap: () => setState(() => _status = ApptStatus.waiting)),
-          _ActionBtn('تذكير قبل الموعد', Icons.phone_in_talk_rounded, AppColors.amber, AppColors.amberLight, onTap: () {}),
-          _ActionBtn('إعادة جدولة', Icons.calendar_month_rounded, AppColors.pPrimary, AppColors.pLight, onTap: () {}),
-          _ActionBtn('إلغاء الموعد', Icons.close_rounded, AppColors.red, AppColors.redLight, onTap: () => setState(() => _status = ApptStatus.cancelled)),
+          _ActionBtn(' بدء الانتظار', Icons.timer_outlined, AppColors.amber, AppColors.amberLight,
+            onTap: () => context.read<ClinicCubit>().updateAppointmentStatus(apptId, 'waiting')),
+          _ActionBtn(' إلغاء الموعد', Icons.cancel_outlined, AppColors.red, AppColors.redLight,
+            onTap: () => context.read<ClinicCubit>().updateAppointmentStatus(apptId, 'cancelled')),
         ];
         break;
       case ApptStatus.waiting:
         buttons = [
-          _ActionBtn('إتمام الموعد', Icons.check_circle_rounded, AppColors.green, AppColors.greenLight, onTap: () => setState(() => _status = ApptStatus.done)),
-          _ActionBtn('تأجيل — ازدحام', Icons.hourglass_top_rounded, AppColors.amber, AppColors.amberLight, onTap: () {}),
-          _ActionBtn('إلغاء الموعد', Icons.close_rounded, AppColors.red, AppColors.redLight, onTap: () => setState(() => _status = ApptStatus.cancelled)),
+          _ActionBtn(' إتمام الزيارة', Icons.task_alt_rounded, AppColors.green, AppColors.greenLight,
+            onTap: () => context.read<ClinicCubit>().updateAppointmentStatus(apptId, 'completed')),
+          _ActionBtn(' إلغاء الموعد', Icons.cancel_outlined, AppColors.red, AppColors.redLight,
+            onTap: () => context.read<ClinicCubit>().updateAppointmentStatus(apptId, 'cancelled')),
         ];
         break;
       case ApptStatus.done:
         buttons = [
-          _ActionBtn('حجز موعد متابعة', Icons.event_repeat_rounded, AppColors.pPrimary, AppColors.pLight, onTap: () {}),
-          _ActionBtn('طلب تقييم', Icons.star_rounded, AppColors.amber, AppColors.amberLight, onTap: () {}),
-          _ActionBtn('إضافة سجل طبي', Icons.note_add_rounded, AppColors.cPrimary, AppColors.cLight, onTap: () {}),
+          _ActionBtn('إضافة سجل طبي', Icons.note_add_rounded, AppColors.cPrimary, AppColors.cLight, onTap: () async {
+            final result = await Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => BlocProvider.value(
+                  value: context.read<ClinicCubit>(),
+                  child: AddMedicalRecordScreen(
+                    patientId: widget.patientId,
+                    patientName: patientName,
+                    appointmentId: widget.appointment?.id,
+                  ),
+                ),
+              ),
+            );
+            if (result == true && mounted) _loadData();
+          }),
         ];
         break;
-      case ApptStatus.cancelled:
-        buttons = [
-          _ActionBtn('إعادة تفعيل الموعد', Icons.refresh_rounded, AppColors.cPrimary, AppColors.cLight, onTap: () => setState(() => _status = ApptStatus.pending)),
-          _ActionBtn('استرداد 5.000 د.ك', Icons.payments_rounded, AppColors.green, AppColors.greenLight, onTap: () {}),
-        ];
-        break;
+      default:
+        return const SliverToBoxAdapter(child: SizedBox.shrink());
     }
 
     return SliverPadding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       sliver: SliverToBoxAdapter(
-        child: Wrap(spacing: 10, runSpacing: 10, children: buttons),
+        child: Wrap(spacing: 10, runSpacing: 10, children: buttons.map((b) => SizedBox(width: (MediaQuery.of(context).size.width - 42) / 2, child: b)).toList()),
       ),
     );
   }
@@ -568,58 +578,97 @@ class _SummaryDivider extends StatelessWidget {
 class _AppointmentsHistory extends StatelessWidget {
   final List<AppointmentModel> appointments;
   final bool isLoading;
-  const _AppointmentsHistory({required this.appointments, this.isLoading = false});
+  final VoidCallback onRefresh; // Callback added[cite: 1]
+
+  const _AppointmentsHistory({
+    required this.appointments,
+    required this.onRefresh, // Requirement[cite: 1]
+    this.isLoading = false
+  });
 
   @override
   Widget build(BuildContext context) {
     return AppCard(
       padding: EdgeInsets.zero,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        // Header
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-          child: Row(children: [
-            const Spacer(),
-            Text('سجل المواعيد', style: AppTextStyles.label.copyWith(color: AppColors.textSub)),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(color: AppColors.cLight, borderRadius: BorderRadius.circular(20)),
-              child: Text('${appointments.length} موعد', style: AppTextStyles.label.copyWith(color: AppColors.cPrimary, fontSize: 11)),
+      child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('سجل المواعيد', style: AppTextStyles.label.copyWith(color: AppColors.textSub)),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(color: AppColors.cLight, borderRadius: BorderRadius.circular(20)),
+                      child: Text('${appointments.length} موعد', style: AppTextStyles.label.copyWith(color: AppColors.cPrimary, fontSize: 11)),
+                    ),
+                  ]),
             ),
+            const Divider(height: 1),
+            if (isLoading)
+              const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
+            else if (appointments.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(40),
+                child: Center(child: Text('لا توجد مواعيد مسجلة', style: TextStyle(fontFamily: 'Cairo', color: AppColors.textHint))),
+              )
+            else
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: appointments.length,
+                itemBuilder: (context, index) => _AppointmentTimelineItem(
+                  appt: appointments[index],
+                  isLast: index == appointments.length - 1,
+                  onRefresh: onRefresh, // Passed down[cite: 1]
+                ),
+              ),
           ]),
-        ),
-        const Divider(height: 1),
-        if (isLoading)
-          const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
-        else if (appointments.isEmpty)
-          const Padding(
-            padding: EdgeInsets.all(40),
-            child: Center(child: Text('لا توجد مواعيد مسجلة', style: TextStyle(fontFamily: 'Cairo', color: AppColors.textHint))),
-          )
-        else
-          ListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: appointments.length,
-            itemBuilder: (context, index) => _AppointmentTimelineItem(
-              appt: appointments[index],
-              isLast: index == appointments.length - 1,
-            ),
-          ),
-      ]),
     );
   }
 }
 
-class _AppointmentTimelineItem extends StatelessWidget {
+class _AppointmentTimelineItem extends StatefulWidget {
   final AppointmentModel appt;
   final bool isLast;
-  const _AppointmentTimelineItem({required this.appt, required this.isLast});
+  final VoidCallback onRefresh; // Callback added[cite: 1]
+
+  const _AppointmentTimelineItem({
+    required this.appt,
+    required this.isLast,
+    required this.onRefresh // Requirement[cite: 1]
+  });
+
+  @override
+  State<_AppointmentTimelineItem> createState() => _AppointmentTimelineItemState();
+}
+
+class _AppointmentTimelineItemState extends State<_AppointmentTimelineItem> with SingleTickerProviderStateMixin {
+  bool _isExpanded = false;
+  late AnimationController _animCtrl;
+  late Animation<double> _expandAnim;
+
+  @override
+  void initState() {
+    super.initState();
+    _animCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 250));
+    _expandAnim = CurvedAnimation(parent: _animCtrl, curve: Curves.easeInOut);
+  }
+
+  @override
+  void dispose() {
+    _animCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final status = appt.status;
+    final status = widget.appt.status;
+    final hasMedicalRecord = widget.appt.medicalRecord != null;
+
     final (statusLabel, dotColor) = switch (status) {
       'pending'   => ('بانتظار التأكيد', AppColors.amber),
       'confirmed' => ('مؤكد', AppColors.cPrimary),
@@ -631,7 +680,6 @@ class _AppointmentTimelineItem extends StatelessWidget {
 
     return IntrinsicHeight(
       child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        // Timeline column
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Column(children: [
@@ -644,181 +692,136 @@ class _AppointmentTimelineItem extends StatelessWidget {
                 border: Border.all(color: dotColor, width: 3),
               ),
             ),
-            if (!isLast) Expanded(child: Container(width: 2, color: AppColors.border)),
+            if (!widget.isLast) Expanded(child: Container(width: 2, color: AppColors.border.withOpacity(0.5))),
           ]),
         ),
-        // Card
+
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(0, 12, 16, 16),
-            child: Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppColors.bg,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                // Status & booking ref
-                Row(children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(color: dotColor.withOpacity(0.12), borderRadius: BorderRadius.circular(6)),
-                    child: Text(statusLabel, style: TextStyle(fontFamily: 'Cairo', fontSize: 11, fontWeight: FontWeight.w700, color: dotColor)),
+            padding: const EdgeInsets.fromLTRB(8, 12, 16, 16),
+            child: GestureDetector(
+              onTap: () {
+                if (hasMedicalRecord) {
+                  setState(() => _isExpanded = !_isExpanded);
+                  _isExpanded ? _animCtrl.forward() : _animCtrl.reverse();
+                }
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: _isExpanded ? Colors.white : AppColors.bg,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: _isExpanded ? dotColor.withOpacity(0.3) : AppColors.border,
+                    width: _isExpanded ? 1.5 : 1,
                   ),
-                  const Spacer(),
-                  Text(appt.bookingRef ?? '', style: AppTextStyles.caption.copyWith(color: AppColors.textHint)),
-                ]),
-                const SizedBox(height: 10),
-                // Date & time
-                Row(children: [
-                  const Icon(Icons.calendar_today_rounded, size: 14, color: AppColors.textHint),
-                  const SizedBox(width: 6),
-                  Text(appt.date, style: AppTextStyles.bodySm),
-                  const SizedBox(width: 16),
-                  const Icon(Icons.access_time_rounded, size: 14, color: AppColors.textHint),
-                  const SizedBox(width: 6),
-                  Text(appt.time, style: AppTextStyles.bodySm),
-                ]),
-                // Doctor
-                if (appt.doctor?.name != null) ...[
-                  const SizedBox(height: 6),
-                  Row(children: [
-                    const Icon(Icons.person_rounded, size: 14, color: AppColors.textHint),
-                    const SizedBox(width: 6),
-                    Text(appt.doctor!.name, style: AppTextStyles.bodySm.copyWith(fontWeight: FontWeight.w700)),
-                    if (appt.doctor?.specialty?.name != null) ...[
-                      const SizedBox(width: 6),
-                      Text('• ${appt.doctor!.specialty!.name}', style: AppTextStyles.caption),
-                    ],
-                  ]),
-                ],
-                // Notes
-                if (appt.notes != null && appt.notes!.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Icon(Icons.notes_rounded, size: 14, color: AppColors.textHint),
-                    const SizedBox(width: 6),
-                    Expanded(child: Text(appt.notes!, style: AppTextStyles.caption.copyWith(height: 1.5))),
-                  ]),
-                ],
-              ]),
-            ),
-          ),
-        ),
-      ]),
-    );
-  }
-}
+                  boxShadow: _isExpanded
+                      ? [BoxShadow(color: dotColor.withOpacity(0.08), blurRadius: 12, offset: const Offset(0, 4))]
+                      : [],
+                ),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(color: dotColor.withOpacity(0.12), borderRadius: BorderRadius.circular(6)),
+                          child: Text(statusLabel, style: TextStyle(fontFamily: 'Cairo', fontSize: 11, fontWeight: FontWeight.w700, color: dotColor)),
+                        ),
+                        const Spacer(),
+                        if (hasMedicalRecord)
+                          AnimatedRotation(
+                            turns: _isExpanded ? 0.25 : 0,
+                            duration: const Duration(milliseconds: 200),
+                            child: Icon(Icons.arrow_forward_ios_rounded, size: 12, color: dotColor),
+                          ),
+                      ]),
+                      const SizedBox(height: 10),
+                      Row(children: [
+                        const Icon(Icons.calendar_today_rounded, size: 14, color: AppColors.textHint),
+                        const SizedBox(width: 6),
+                        Text(widget.appt.date, style: AppTextStyles.bodySm),
+                        const SizedBox(width: 16),
+                        const Icon(Icons.access_time_rounded, size: 14, color: AppColors.textHint),
+                        const SizedBox(width: 6),
+                        Text(widget.appt.time, style: AppTextStyles.bodySm),
+                      ]),
+                      if (widget.appt.doctor?.name != null) ...[
+                        const SizedBox(height: 8),
+                        Row(children: [
+                          const Icon(Icons.person_rounded, size: 14, color: AppColors.textHint),
+                          const SizedBox(width: 6),
+                          Text(widget.appt.doctor!.name, style: AppTextStyles.bodySm.copyWith(fontWeight: FontWeight.w700)),
+                        ]),
+                      ],
 
-// ═══════════════════════════════════════════════════════════════════
-// LEGACY VISIT HISTORY (medical records)
-// ═══════════════════════════════════════════════════════════════════
+                      // Add Medical Record Button (Visible only if missing and done)[cite: 1]
+                      if (!hasMedicalRecord && (status == 'completed' || status == 'done'))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: GestureDetector(
+                            onTap: () async {
+                              final result = await Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => BlocProvider.value(
+                                    value: context.read<ClinicCubit>(),
+                                    child: AddMedicalRecordScreen(
+                                      patientId: widget.appt.patientId ?? '',
+                                      patientName: widget.appt.patient?.name ?? '',
+                                      appointmentId: widget.appt.id,
+                                    ),
+                                  ),
+                                ),
+                              );
+                              if (result == true) widget.onRefresh(); // Trigger parent reload[cite: 1]
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                              decoration: BoxDecoration(
+                                color: AppColors.cPrimary.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: AppColors.cPrimary.withOpacity(0.2)),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.add_circle_outline_rounded, size: 16, color: AppColors.cPrimary),
+                                  const SizedBox(width: 6),
+                                  Text('إضافة سجل طبي للموعد',
+                                      style: TextStyle(fontFamily: 'Cairo', fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.cPrimary)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
 
-class _VisitHistory extends StatelessWidget {
-
-  final List<MedicalRecordModel> records;
-  final Map<String, dynamic>? summary;
-
-  const _VisitHistory({required this.records, this.summary});
-
-  @override
-  Widget build(BuildContext context) {
-    final int totalVisits = summary?['total_visits'] ?? 0;
-
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-            child: Row(children: [
-              const Spacer(),
-              Text('سجل الزيارات', style: AppTextStyles.label.copyWith(color: AppColors.textSub)),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(color: AppColors.cLight, borderRadius: BorderRadius.circular(20)),
-                child: Text('$totalVisits زيارات', style: AppTextStyles.label.copyWith(color: AppColors.cPrimary, fontSize: 11)),
+                      if (hasMedicalRecord)
+                        SizeTransition(
+                          sizeFactor: _expandAnim,
+                          axisAlignment: -1,
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            const Divider(height: 24),
+                            Text('السجل الطبي للموعد', style: AppTextStyles.label.copyWith(fontSize: 12, color: AppColors.cPrimary)),
+                            const SizedBox(height: 12),
+                            _VisitInfoRow(icon: Icons.biotech_rounded, label: 'التشخيص', value: widget.appt.medicalRecord!.diagnosis ?? '—'),
+                            const SizedBox(height: 10),
+                            _VisitInfoRow(icon: Icons.medical_services_rounded, label: 'الإجراء', value: widget.appt.medicalRecord!.procedure ?? '—'),
+                            const SizedBox(height: 10),
+                            _VisitInfoRow(icon: Icons.medication_rounded, label: 'الأدوية', value: widget.appt.medicalRecord!.medicines ?? '—', isMedicine: true),
+                            const Divider(height: 24),
+                            Row(children: [
+                              Text('💰 ${widget.appt.medicalRecord!.fee ?? 0} د.ك',
+                                  style: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w900, color: AppColors.text)),
+                              const Spacer(),
+                              Text('المتابعة: ${widget.appt.medicalRecord!.followUp ?? 'لا يوجد'}',
+                                  style: AppTextStyles.caption.copyWith(color: AppColors.textHint)),
+                            ]),
+                          ]),
+                        ),
+                    ]),
               ),
-            ]),
-          ),
-          const Divider(height: 1),
-          if (records.isEmpty)
-            const Padding(padding: EdgeInsets.all(40), child: Center(child: Text('لا يوجد سجل زيارات سابقة', style: TextStyle(fontFamily: 'Cairo', color: AppColors.textHint))))
-          else
-            ListView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: records.length,
-              itemBuilder: (context, index) => _VisitTimelineItem(record: records[index], isLast: index == records.length - 1),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _VisitTimelineItem extends StatelessWidget {
-  final MedicalRecordModel record;
-  final bool isLast;
-  const _VisitTimelineItem({required this.record, required this.isLast});
-
-  @override
-  Widget build(BuildContext context) {
-    final visitType = record.visitType ?? 'كشف';
-    final Color dotColor = switch (visitType) {
-      'كشف' => AppColors.cPrimary,
-      'متابعة' => AppColors.green,
-      'إجراء' => AppColors.amber,
-      _ => AppColors.cPrimary,
-    };
-
-    return IntrinsicHeight(
-      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Column(children: [
-            const SizedBox(height: 16),
-            Container(width: 14, height: 14, decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: dotColor, width: 3))),
-            if (!isLast) Expanded(child: Container(width: 2, color: AppColors.border)),
-          ]),
-        ),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 0, 16),
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.border)),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Text(record.date ?? '', style: AppTextStyles.caption.copyWith(color: AppColors.textHint)),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                    decoration: BoxDecoration(color: dotColor.withOpacity(0.1), borderRadius: BorderRadius.circular(6)),
-                    child: Text(visitType, style: TextStyle(fontFamily: 'Cairo', fontSize: 11, fontWeight: FontWeight.w700, color: dotColor)),
-                  ),
-                ]),
-                const SizedBox(height: 10),
-                Text(record.diagnosis ?? 'لا يوجد تشخيص', style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.w800)),
-                const SizedBox(height: 4),
-                Text('💰 ${record.fee ?? 0} د.ك', style: AppTextStyles.label.copyWith(color: AppColors.textHint, fontSize: 12)),
-                if (record.procedure != null && record.procedure!.isNotEmpty) ...[const Divider(height: 24), _VisitInfoRow(icon: Icons.settings_rounded, label: 'الإجراء', value: record.procedure!)],
-                if (record.medicines != null && record.medicines!.isNotEmpty) ...[const SizedBox(height: 8), _VisitInfoRow(icon: Icons.medication_rounded, label: 'الأدوية', value: record.medicines!, isMedicine: true)],
-                if (record.notes != null && record.notes!.isNotEmpty) ...[const SizedBox(height: 8), _VisitInfoRow(icon: Icons.edit_note_rounded, label: 'الملاحظات', value: record.notes!)],
-                if (record.followUp != null && record.followUp!.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Row(children: [
-                    const Icon(Icons.event_repeat_rounded, size: 14, color: AppColors.textHint),
-                    const SizedBox(width: 6),
-                    Text('المتابعة:', style: AppTextStyles.caption),
-                    const SizedBox(width: 4),
-                    Text(record.followUp!, style: AppTextStyles.caption.copyWith(color: AppColors.cPrimary, fontWeight: FontWeight.w700)),
-                  ]),
-                ],
-              ]),
             ),
           ),
         ),
@@ -858,7 +861,9 @@ class _ActionBtn extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(50), border: Border.all(color: color.withOpacity(0.3))),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
+        child: Row(
+mainAxisAlignment: MainAxisAlignment.center,
+            children: [
           Icon(icon, size: 16, color: color),
           const SizedBox(width: 8),
           Text(label, style: const TextStyle(fontFamily: 'Cairo', fontSize: 13, fontWeight: FontWeight.w700).copyWith(color: color)),

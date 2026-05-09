@@ -33,4 +33,6 @@ class Routes {
   static const String clinicHours            = '/clinicHours';
   static const String clinicNotifications    = '/clinicNotifications';
   static const String clinicDoctorDetails    = '/clinicDoctorDetails';
+  static const String addMedicalRecord        = '/addMedicalRecord';
+
 }

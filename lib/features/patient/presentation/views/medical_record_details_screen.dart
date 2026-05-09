@@ -1,258 +1,248 @@
-// lib/features/patient/presentation/screens/medical_record_detail_screen.dart
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../config/routes/routes.dart';
 import '../../../../core/app_colors/app_colors.dart';
 import '../../../../core/widgets/app_widgets.dart';
-import '../model/mdeical_record_model.dart';
+import '../../../../data/models/medical_record_model.dart';
+import '../cubits/patient_cubit.dart';
 import 'package:untitled7/generated/assets.dart';
 
+class MedicalRecordDetailScreen extends StatefulWidget {
+  final String recordId;
+  const MedicalRecordDetailScreen({super.key, required this.recordId});
 
-class MedicalRecordDetailScreen extends StatelessWidget {
-  final MedicalRecordModel record;
-  const MedicalRecordDetailScreen({super.key, required this.record});
+  @override
+  State<MedicalRecordDetailScreen> createState() => _MedicalRecordDetailScreenState();
+}
 
-  // ── map RecordType → asset path ───────────────────────────────────────────
-  static String _typeAsset(RecordType t) {
-    switch (t) {
-      case RecordType.dental:  return Assets.iconsDentalDentistry;
-      case RecordType.cardio:  return Assets.iconsHeartCardiology;
-      case RecordType.general: return Assets.iconsGeneralMedicine;
-    }
+class _MedicalRecordDetailScreenState extends State<MedicalRecordDetailScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _loadDetails();
   }
 
-  // ── map attachment title → asset path ────────────────────────────────────
-  static String _attachmentAsset(String title) {
-    if (title.contains('أشعة') || title.contains('X-Ray') || title.contains('قبل وبعد')) {
-      return Assets.iconsLaboratoryTests;
-    }
-    if (title.contains('وصفة') || title.contains('دواء')) {
-      return Assets.iconsMedicinePills;
-    }
-    if (title.contains('مخطط') || title.contains('ECG')) {
-      return Assets.iconsStatsChart;
-    }
-    if (title.contains('تحاليل') || title.contains('دم')) {
-      return Assets.iconsLaboratoryTests;
-    }
-    // default: document / report
-    return Assets.iconsDocumentFile;
+  Future<void> _loadDetails({bool forceRefresh = false}) async {
+    await context.read<PatientCubit>().fetchMedicalRecordDetails(widget.recordId, forceRefresh: forceRefresh);
+  }
+
+  String _getRecordIcon(String specialty) {
+    final s = specialty.toLowerCase();
+    if (s.contains('أسنان')) return Assets.iconsDentalDentistry;
+    if (s.contains('قلب')) return Assets.iconsHeartCardiology;
+    return Assets.iconsGeneralMedicine;
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.bg,
-      body: CustomScrollView(
-        physics: const ClampingScrollPhysics(),
-        slivers: [
+      body: BlocBuilder<PatientCubit, PatientState>(
+        builder: (context, state) {
+          final isLoading = state is PatientLoading || (state is PatientLoaded && (state.isRecordDetailLoading ?? false));
+          final record = (state is PatientLoaded) ? state.selectedRecord : null;
+ 
+          if (isLoading && record == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
 
-          // ── Hero ──────────────────────────────────────────────────
-          SliverToBoxAdapter(
-            child: Container(
-              decoration: const BoxDecoration(gradient: AppColors.patientGradient),
-              padding: EdgeInsets.only(
-                top: MediaQuery.of(context).padding.top + 12,
-                right: 20, left: 20, bottom: 36,
-              ),
-              child: Column(children: [
-                Row(children: [
-                  GhostBackButton(onTap: () => Navigator.pop(context)),
-                  const SizedBox(width: 10),
-                  Text('تفاصيل السجل الطبي',
-                      style: GoogleFonts.cairo(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
-                ]),
-                const SizedBox(height: 20),
-                Row(children: [
-                  // clinic type icon
-                  Container(
-                    width: 62, height: 62,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.18),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: Colors.white.withOpacity(0.3), width: 2),
-                    ),
-                    child: Center(
-                      child: Image.asset(_typeAsset(record.type), width: 32, height: 32),
-                    ),
+          if (record == null) {
+            String errorMsg = 'لم يتم العثور على السجل';
+            if (state is PatientActionError) {
+              errorMsg = state.message;
+            }
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.error_outline, size: 48, color: AppColors.red),
+                  const SizedBox(height: 16),
+                  Text(errorMsg, style: GoogleFonts.cairo(fontSize: 16), textAlign: TextAlign.center),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: 120,
+                    child: AppButton(label: 'إعادة المحاولة', onTap: () => _loadDetails(forceRefresh: true)),
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(record.clinicName,
-                        style: GoogleFonts.cairo(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)),
-                    const SizedBox(height: 3),
-                    Text(record.specialty,
-                        style: GoogleFonts.cairo(fontSize: 13, color: Colors.white70)),
-                    const SizedBox(height: 6),
-                    // completed badge
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Image.asset(Assets.iconsCheckmarkDone, width: 12, height: 12),
-                        const SizedBox(width: 5),
-                        Text('مكتمل',
-                            style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
+                  TextButton(onPressed: () => Navigator.pop(context), child: Text('رجوع', style: GoogleFonts.cairo(color: AppColors.textHint))),
+                ],
+              ),
+            );
+          }
+
+          if (state is PatientActionError) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content: Text(state.message, style: GoogleFonts.cairo()),
+                backgroundColor: AppColors.red,
+                behavior: SnackBarBehavior.floating,
+              ));
+            });
+          }
+
+          return RefreshIndicator(
+            onRefresh: () async => _loadDetails(forceRefresh: true),
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                // ── Hero ──────────────────────────────────────────────────
+                SliverToBoxAdapter(
+                  child: Container(
+                    decoration: const BoxDecoration(gradient: AppColors.patientGradient),
+                    padding: EdgeInsets.only(
+                      top: MediaQuery.of(context).padding.top + 12,
+                      right: 20, left: 20, bottom: 36,
+                    ),
+                    child: Column(children: [
+                      Row(children: [
+                        GhostBackButton(onTap: () => Navigator.pop(context)),
+                        const SizedBox(width: 10),
+                        Text('تفاصيل السجل الطبي',
+                            style: GoogleFonts.cairo(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
                       ]),
-                    ),
-                  ])),
-                ]),
-              ]),
-            ),
-          ),
+                      const SizedBox(height: 20),
+                      Row(children: [
+                        Container(
+                          width: 62, height: 62,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.18),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: Colors.white.withOpacity(0.3), width: 2),
+                          ),
+                          child: Center(
+                            child: Image.asset(_getRecordIcon(record.specialty), width: 32, height: 32, color: Colors.white),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(record.clinicName,
+                              style: GoogleFonts.cairo(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)),
+                          const SizedBox(height: 3),
+                          Text(record.specialty,
+                              style: GoogleFonts.cairo(fontSize: 13, color: Colors.white70)),
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              Image.asset(Assets.iconsCheckmarkDone, width: 12, height: 12, color: Colors.white),
+                              const SizedBox(width: 5),
+                              Text('مكتمل',
+                                  style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
+                            ]),
+                          ),
+                        ])),
+                      ]),
+                    ]),
+                  ),
+                ),
 
-          // ── Floating info chips ────────────────────────────────────
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16,vertical: 8),
-              child: Row(children: [
-                _InfoChip(iconAsset: Assets.iconsTimeClock,   value: record.date.split('،').last.trim(), label: 'التاريخ'),
-                const SizedBox(width: 10),
-                _InfoChip(iconAsset: Assets.iconsPatientNavAppointments, value: record.time, label: 'الوقت'),
-                const SizedBox(width: 10),
-                _InfoChip(iconAsset: Assets.iconsPaymentCard, value: record.fee, label: 'الرسوم', valueColor: AppColors.pPrimary),
-              ]),
-            ),
-          ),
+                // ── Info chips ────────────────────────────────────
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: Row(children: [
+                      _InfoChip(iconAsset: Assets.iconsTimeClock, value: record.date ?? '--', label: 'التاريخ'),
+                      const SizedBox(width: 10),
+                      _InfoChip(iconAsset: Assets.iconsTargetGoal, value: record.visitType ?? 'كشف', label: 'نوع الزيارة'),
+                      const SizedBox(width: 10),
+                      _InfoChip(iconAsset: Assets.iconsPaymentCard, value: '${record.fee ?? 0} د.ك', label: 'الرسوم', valueColor: AppColors.pPrimary),
+                    ]),
+                  ),
+                ),
 
-          // ── Visit details card ─────────────────────────────────────
-          SliverToBoxAdapter(
-            child: _SectionCard(
-              title: 'تفاصيل الزيارة',
-              titleIconAsset: Assets.iconsMedicalRecords,
-              children: [
-                _DetailRow(iconAsset: Assets.iconsDoctorMale,             label: 'الطبيب',        value: record.doctorName),
-                _DetailRow(iconAsset: _typeAsset(record.type),                    label: 'التخصص',        value: record.specialty),
-                _DetailRow(iconAsset: Assets.iconsTimeClock,              label: 'تاريخ الزيارة', value: record.date),
-                _DetailRow(iconAsset: Assets.iconsPatientNavAppointments,label: 'وقت الموعد',    value: record.time),
-                _DetailRow(iconAsset: Assets.iconsNumberCode,             label: 'رقم الحجز',     value: record.bookingRef, isLast: true),
+                // ── Visit details ─────────────────────────────────────
+                SliverToBoxAdapter(
+                  child: _SectionCard(
+                    title: 'تفاصيل الزيارة',
+                    titleIconAsset: Assets.iconsMedicalRecords,
+                    children: [
+                      _DetailRow(iconAsset: Assets.iconsDoctorMale, label: 'الطبيب', value: record.doctorName),
+                      _DetailRow(iconAsset: _getRecordIcon(record.specialty), label: 'التخصص', value: record.specialty),
+                      _DetailRow(iconAsset: Assets.iconsTimeClock, label: 'التاريخ', value: record.date ?? '--'),
+                      if (record.bookingRef != null)
+                        _DetailRow(iconAsset: Assets.iconsNumberCode, label: 'رقم المرجع', value: record.bookingRef!),
+                      // _DetailRow(iconAsset: Assets.iconsNumberCode, label: 'معرف السجل', value: '#${record.id.length > 8 ? record.id.substring(0, 8) : record.id}', isLast: true),
+                    ],
+                  ),
+                ),
+
+                // ── Diagnosis & Treatment ─────────────────────────────
+                SliverToBoxAdapter(
+                  child: _SectionCard(
+                    title: 'التشخيص والعلاج',
+                    titleIconAsset: Assets.iconsTargetGoal,
+                    children: [
+                      _DetailRow(iconAsset: Assets.iconsMedicinePills, label: 'الإجراء الطبي', value: record.procedure ?? 'كشف عام'),
+                      if (record.diagnosis != null && record.diagnosis!.isNotEmpty)
+                        _DetailRowMultiLine(
+                          iconAsset: Assets.iconsDocumentFile,
+                          label: 'التشخيص',
+                          content: Text(record.diagnosis!,
+                              style: GoogleFonts.cairo(fontSize: 13, color: AppColors.text, height: 1.6)),
+                        ),
+                      if (record.medicines != null && record.medicines!.isNotEmpty)
+                        _DetailRowMultiLine(
+                          iconAsset: Assets.iconsMedicinePills,
+                          label: 'الأدوية الموصوفة',
+                          content: Text(record.medicines!,
+                              style: GoogleFonts.cairo(fontSize: 13, color: AppColors.text, height: 1.6)),
+                        ),
+                      if (record.notes != null && record.notes!.isNotEmpty)
+                        _DetailRowMultiLine(
+                          iconAsset: Assets.iconsDocumentFile,
+                          label: 'ملاحظات إضافية',
+                          content: Text(record.notes!,
+                              style: GoogleFonts.cairo(fontSize: 13, color: AppColors.text, height: 1.6)),
+                        ),
+                      if (record.followUp != null && record.followUp!.isNotEmpty)
+                        _DetailRowMultiLine(
+                          iconAsset: Assets.iconsPatientNavAppointments,
+                          label: 'المتابعة',
+                          isLast: true,
+                          content: Text(record.followUp!,
+                              style: GoogleFonts.cairo(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.pPrimary)),
+                        ),
+                    ],
+                  ),
+                ),
+
+                // ── Actions ─────────────────────────────────────────
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+                  sliver: SliverToBoxAdapter(
+                    child: Row(children: [
+                      Expanded(
+                        child: _IconButton(
+                          label: 'مشاركة',
+                          iconAsset: Assets.iconsMessagesChat,
+                          bg: AppColors.pLight,
+                          textColor: AppColors.pPrimary,
+                          onTap: () => _toast(context, 'جارٍ مشاركة السجل...'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _IconButton(
+                          label: 'حجز موعد جديد',
+                          iconAsset: Assets.iconsPatientNavAppointments,
+                          bg: AppColors.pPrimary,
+                          textColor: Colors.white,
+                          onTap: () => Navigator.pushNamed(context, Routes.clinicDetails, arguments: record.clinicId),
+                        ),
+                      ),
+                    ]),
+                  ),
+                ),
+
+                const SliverToBoxAdapter(child: SizedBox(height: 32)),
               ],
             ),
-          ),
-
-          // ── Diagnosis & treatment card ─────────────────────────────
-          SliverToBoxAdapter(
-            child: _SectionCard(
-              title: 'التشخيص والعلاج',
-              titleIconAsset: Assets.iconsTargetGoal,
-              children: [
-                _DetailRow(iconAsset: Assets.iconsMedicinePills, label: 'الإجراء الطبي', value: record.procedure),
-                // doctor notes (multiline)
-                _DetailRowMultiLine(
-                  iconAsset: Assets.iconsDocumentFile,
-                  label: 'ملاحظات الطبيب',
-                  content: Text(record.doctorNotes,
-                      style: GoogleFonts.cairo(fontSize: 13, color: AppColors.text, height: 1.6)),
-                ),
-                // medications (multiline)
-                _DetailRowMultiLine(
-                  iconAsset: Assets.iconsMedicinePills,
-                  label: 'الأدوية الموصوفة',
-                  content: Text(record.medications,
-                      style: GoogleFonts.cairo(fontSize: 13, color: AppColors.text, height: 1.6)),
-                ),
-                // follow-up
-                _DetailRowMultiLine(
-                  iconAsset: Assets.iconsPatientNavAppointments,
-                  label: 'موعد المتابعة',
-                  isLast: true,
-                  content: Text(record.followUp,
-                      style: GoogleFonts.cairo(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.pPrimary)),
-                ),
-              ],
-            ),
-          ),
-
-          // ── Payment card ───────────────────────────────────────────
-          SliverToBoxAdapter(
-            child: _SectionCard(
-              title: 'تفاصيل الدفع',
-              titleIconAsset: Assets.iconsPaymentCard,
-              children: [
-                _DetailRow(iconAsset: Assets.iconsPriceMoney,  label: 'رسوم الزيارة', value: record.fee, valueColor: AppColors.pPrimary),
-                _DetailRow(iconAsset: Assets.iconsCheckmarkDone, label: 'حالة الدفع', value: 'تم الدفع ✓ (KNET)', valueColor: AppColors.green),
-                _DetailRowWithAction(
-                  iconAsset: Assets.iconsDocumentFile,
-                  label: 'الفاتورة',
-                  value: 'متاحة للتحميل',
-                  isLast: true,
-                  action: GestureDetector(
-                    onTap: () => _toast(context, 'جارٍ تحميل الفاتورة...'),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                      decoration: BoxDecoration(color: AppColors.pLight, borderRadius: BorderRadius.circular(50)),
-                      child: Text('تحميل',
-                          style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.pPrimary)),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // ── Attachments card ───────────────────────────────────────
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: AppCard(
-                padding: const EdgeInsets.all(18),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Image.asset(Assets.iconsMedicalRecords, width: 18, height: 18, color: AppColors.pPrimary),
-                    const SizedBox(width: 8),
-                    Text('المرفقات والنتائج',
-                        style: GoogleFonts.cairo(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.text)),
-                  ]),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 10, runSpacing: 10,
-                    children: record.attachments.map((a) => _AttachmentChip(
-                      title:     a.title,
-                      fileName:  a.fileName,
-                      iconAsset: _attachmentAsset(a.title),
-                      onTap: () => _toast(context, 'جارٍ فتح ${a.fileName}...'),
-                    )).toList(),
-                  ),
-                ]),
-              ),
-            ),
-          ),
-
-          // ── Action buttons ─────────────────────────────────────────
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            sliver: SliverToBoxAdapter(
-              child: Row(children: [
-                Expanded(
-                  child: _IconButton(
-                    label: 'مشاركة',
-                    iconAsset: Assets.iconsMessagesChat,
-                    bg: AppColors.pLight,
-                    textColor: AppColors.pPrimary,
-                    onTap: () => _toast(context, 'جارٍ مشاركة السجل...'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _IconButton(
-                    label: 'حجز متابعة',
-                    iconAsset: Assets.iconsPatientNavAppointments,
-                    bg: AppColors.pPrimary,
-                    textColor: Colors.white,
-                    onTap: () => Navigator.pushNamed(context, Routes.clinicDetails, arguments: record.clinicName),
-                  ),
-                ),
-              ]),
-            ),
-          ),
-
-          const SliverToBoxAdapter(child: SizedBox(height: 32)),
-        ],
+          );
+        },
       ),
     );
   }
@@ -269,10 +259,7 @@ class MedicalRecordDetailScreen extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Shared widgets
-// ─────────────────────────────────────────────────────────────────────────────
 
-/// Floating chip under hero
 class _InfoChip extends StatelessWidget {
   final String iconAsset, value, label;
   final Color? valueColor;
@@ -295,7 +282,6 @@ class _InfoChip extends StatelessWidget {
   );
 }
 
-/// Section card with title row
 class _SectionCard extends StatelessWidget {
   final String title, titleIconAsset;
   final List<Widget> children;
@@ -303,7 +289,7 @@ class _SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+    padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
     child: AppCard(
       padding: const EdgeInsets.all(18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -319,7 +305,6 @@ class _SectionCard extends StatelessWidget {
   );
 }
 
-/// Single-value detail row
 class _DetailRow extends StatelessWidget {
   final String iconAsset, label, value;
   final Color? valueColor;
@@ -336,7 +321,7 @@ class _DetailRow extends StatelessWidget {
       Container(
         width: 36, height: 36,
         decoration: BoxDecoration(color: AppColors.pLight, borderRadius: BorderRadius.circular(10)),
-        child: Center(child: Image.asset(iconAsset, width: 18, height: 18)),
+        child: Center(child: Image.asset(iconAsset, width: 18, height: 18, color: AppColors.pPrimary)),
       ),
       const SizedBox(width: 12),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -347,7 +332,6 @@ class _DetailRow extends StatelessWidget {
   );
 }
 
-/// Multi-line detail row (notes, medications)
 class _DetailRowMultiLine extends StatelessWidget {
   final String iconAsset, label;
   final Widget content;
@@ -364,7 +348,7 @@ class _DetailRowMultiLine extends StatelessWidget {
       Container(
         width: 36, height: 36,
         decoration: BoxDecoration(color: AppColors.pLight, borderRadius: BorderRadius.circular(10)),
-        child: Center(child: Image.asset(iconAsset, width: 18, height: 18)),
+        child: Center(child: Image.asset(iconAsset, width: 18, height: 18, color: AppColors.pPrimary)),
       ),
       const SizedBox(width: 12),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -376,36 +360,6 @@ class _DetailRowMultiLine extends StatelessWidget {
   );
 }
 
-/// Row with an action widget (e.g. download button)
-class _DetailRowWithAction extends StatelessWidget {
-  final String iconAsset, label, value;
-  final Widget action;
-  final bool isLast;
-  const _DetailRowWithAction({required this.iconAsset, required this.label, required this.value, required this.action, this.isLast = false});
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(vertical: 11),
-    decoration: BoxDecoration(
-      border: isLast ? null : const Border(bottom: BorderSide(color: Color(0x1A0D6E6E))),
-    ),
-    child: Row(children: [
-      Container(
-        width: 36, height: 36,
-        decoration: BoxDecoration(color: AppColors.pLight, borderRadius: BorderRadius.circular(10)),
-        child: Center(child: Image.asset(iconAsset, width: 18, height: 18)),
-      ),
-      const SizedBox(width: 12),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: GoogleFonts.cairo(fontSize: 12, color: AppColors.textSub)),
-        Text(value,  style: GoogleFonts.cairo(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.text)),
-      ])),
-      action,
-    ]),
-  );
-}
-
-/// Button with PNG icon + label — replaces AppButton when icon is needed
 class _IconButton extends StatelessWidget {
   final String label, iconAsset;
   final Color bg, textColor;

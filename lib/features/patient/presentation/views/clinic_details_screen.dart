@@ -114,7 +114,7 @@ class _ClinicDetailsScreenState extends State<ClinicDetailsScreen> {
                       const SizedBox(width: 14),
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(clinic?.name ?? 'جاري التحميل...', style: GoogleFonts.cairo(fontSize: 19, fontWeight: FontWeight.w800, color: Colors.white)),
-                        Text('${clinic?.specialty?.name ?? "أسنان"} • ${clinic?.location ?? "السالمية، الكويت"}', style: GoogleFonts.cairo(fontSize: 13, color: Colors.white70)),
+                        Text('${clinic?.specialty?.name ?? "--"} • ${clinic?.location ?? "السالمية، الكويت"}', style: GoogleFonts.cairo(fontSize: 13, color: Colors.white70)),
                         const SizedBox(height: 4),
                         Text('⭐ ${clinic?.rating ?? 4.8} (128 تقييم)', style: GoogleFonts.cairo(fontSize: 13, color: Colors.white, fontWeight: FontWeight.w600)),
                       ])),

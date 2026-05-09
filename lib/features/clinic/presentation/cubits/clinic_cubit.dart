@@ -148,26 +148,6 @@ class ClinicCubit extends Cubit<ClinicState> {
     }
   }
 
-  Future<void> updateAppointmentStatus({
-    required String appointmentId,
-    required String status,
-    required String clinicId, // Pass clinicId to re-fetch
-  }) async {
-    emit(ClinicLoading());
-    try {
-      await _apiService.updateAppointmentStatus(
-        appointmentId: appointmentId,
-        status: status,
-      );
-      // Re-fetch appointments after update
-      await fetchAppointments(clinicId);
-      emit(ClinicActionSuccess('تم تحديث حالة الموعد بنجاح'));
-    } on ApiException catch (e) {
-      emit(ClinicError(e.message));
-    } catch (e) {
-      emit(ClinicError('حدث خطأ أثناء تحديث حالة الموعد'));
-    }
-  }
 
   Future<void> fetchPatientDetails({required String clinicId, required String patientId}) async {
     emit(ClinicLoading(homeData: lastLoadedData?.homeData));
@@ -214,6 +194,7 @@ class ClinicCubit extends Cubit<ClinicState> {
   Future<void> addMedicalRecord({
     required String patientId,
     required String clinicId,
+    String? appointmentId,
     required String diagnosis,
     required String medicines,
     required String procedure,
@@ -228,6 +209,7 @@ class ClinicCubit extends Cubit<ClinicState> {
       await _apiService.createMedicalRecord(
         patientId: patientId,
         clinicId: clinicId,
+        appointmentId: appointmentId,
         diagnosis: diagnosis,
         medicines: medicines,
         procedure: procedure,
@@ -245,6 +227,33 @@ class ClinicCubit extends Cubit<ClinicState> {
       emit(ClinicError(e.message));
     } catch (e) {
       emit(ClinicError('حدث خطأ أثناء إضافة السجل الطبي'));
+    }
+  }
+  
+  Future<void> fetchAppointmentsByDate({
+    required String clinicId,
+    required String date,
+  }) async {
+    emit(ClinicLoading(homeData: lastLoadedData?.homeData));
+    try {
+      final response = await _apiService.getAppointmentsByDate(
+        clinicId: clinicId,
+        date: date,
+      );
+      final List<AppointmentModel> appointments = [];
+      if (response is List) {
+        appointments.addAll(response.map((e) => AppointmentModel.fromJson(e)));
+      } else if (response is Map && response['data'] is List) {
+        final List data = response['data'];
+        appointments.addAll(data.map((e) => AppointmentModel.fromJson(e)));
+      }
+      
+      lastLoadedData = _getCurrentData().copyWith(appointments: appointments);
+      emit(lastLoadedData!);
+    } on ApiException catch (e) {
+      emit(ClinicError(e.message, homeData: lastLoadedData?.homeData));
+    } catch (e) {
+      emit(ClinicError('حدث خطأ أثناء تحميل مواعيد هذا اليوم', homeData: lastLoadedData?.homeData));
     }
   }
 
@@ -290,6 +299,36 @@ class ClinicCubit extends Cubit<ClinicState> {
       emit(ClinicError(e.message));
     } catch (e) {
       emit(ClinicError('حدث خطأ أثناء تحديث بيانات العيادة'));
+    }
+  }
+
+  Future<void> updateAppointmentStatus(String appointmentId, String status) async {
+    emit(ClinicLoading(homeData: lastLoadedData?.homeData));
+    try {
+      await _apiService.updateAppointmentStatus(appointmentId: appointmentId, status: status);
+      
+      // Update local state
+      if (lastLoadedData?.appointments != null) {
+        final updatedList = lastLoadedData!.appointments!.map((a) {
+          return a.id == appointmentId ? a.copyWith(status: status) : a;
+        }).toList();
+        lastLoadedData = lastLoadedData!.copyWith(appointments: updatedList);
+      }
+      
+      // If it's the selected appointment in details, update it too
+      if (lastLoadedData?.patientAppointments != null) {
+        final updatedList = lastLoadedData!.patientAppointments!.map((a) {
+          return a.id == appointmentId ? a.copyWith(status: status) : a;
+        }).toList();
+        lastLoadedData = lastLoadedData!.copyWith(patientAppointments: updatedList);
+      }
+
+      emit(lastLoadedData!);
+      emit(ClinicActionSuccess('تم تحديث حالة الموعد بنجاح'));
+    } on ApiException catch (e) {
+      emit(ClinicError(e.message, homeData: lastLoadedData?.homeData));
+    } catch (e) {
+      emit(ClinicError('حدث خطأ أثناء تحديث حالة الموعد', homeData: lastLoadedData?.homeData));
     }
   }
 }
