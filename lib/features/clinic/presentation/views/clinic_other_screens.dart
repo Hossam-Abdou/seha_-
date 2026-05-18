@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../config/routes/routes.dart';
 import '../../../../core/app_colors/app_colors.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import 'package:untitled7/generated/assets.dart';
+import '../cubits/clinic_cubit.dart';
 
 // ═══════════════════════════════════════════════════════════════════
 // CLINIC REPORTS  [Routes.clinicReports]
@@ -231,77 +234,394 @@ class _DayRowState extends State<_DayRow> {
 // ═══════════════════════════════════════════════════════════════════
 // ADD DOCTOR  [Routes.clinicAddDoctor]
 // ═══════════════════════════════════════════════════════════════════
+// CLINIC ADD DOCTOR
+// ═══════════════════════════════════════════════════════════════════
 
-class ClinicAddDoctorScreen extends StatelessWidget {
+const _kSpecialties = [
+  (1,  'أسنان',    '🦷'),
+  (2,  'عيون',     '👁️'),
+  (3,  'قلب',      '🫀'),
+  (4,  'عظام',     '🦴'),
+  (5,  'أعصاب',    '🧠'),
+  (6,  'أطفال',    '👶'),
+  (7,  'عام',      '🩺'),
+  (8,  'جلدية',    '💊'),
+  (9,  'أنف وأذن', '👂'),
+  (10, 'رئة',      '🫁'),
+];
+
+class ClinicAddDoctorScreen extends StatefulWidget {
   const ClinicAddDoctorScreen({super.key});
+  @override
+  State<ClinicAddDoctorScreen> createState() => _ClinicAddDoctorScreenState();
+}
+
+// per-day working hours entry
+class _WHEntry {
+  bool isOpen;
+  String from;
+  String to;
+  _WHEntry({required this.isOpen, required this.from, required this.to});
+  _WHEntry copyWith({bool? isOpen, String? from, String? to}) =>
+      _WHEntry(isOpen: isOpen ?? this.isOpen, from: from ?? this.from, to: to ?? this.to);
+}
+
+class _ClinicAddDoctorScreenState extends State<ClinicAddDoctorScreen> {
+  final _nameCtrl  = TextEditingController();
+  final _bioCtrl   = TextEditingController();
+  final _yearsCtrl = TextEditingController();
+  int?  _specialtyId;
+  bool  _isAvailable = true;
+
+  // Working hours — key = API day key, value = entry
+  static const _dayOrder = ['saturday','sunday','monday','tuesday','wednesday','thursday','friday'];
+  static const _dayAr    = {'saturday':'السبت','sunday':'الأحد','monday':'الاثنين','tuesday':'الثلاثاء','wednesday':'الأربعاء','thursday':'الخميس','friday':'الجمعة'};
+  late final Map<String, _WHEntry> _wh = {
+    for (final d in _dayOrder) d: _WHEntry(isOpen: d != 'thursday' && d != 'friday', from: '09:00', to: '17:00'),
+  };
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _bioCtrl.dispose();
+    _yearsCtrl.dispose();
+    super.dispose();
+  }
+
+  void _toast(String msg) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    content: Text(msg, style: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w700)),
+    backgroundColor: AppColors.red, behavior: SnackBarBehavior.floating, shape: const StadiumBorder(),
+  ));
+
+  Future<void> _submit() async {
+    if (_nameCtrl.text.trim().isEmpty) { _toast('أدخل اسم الطبيب'); return; }
+    if (_specialtyId == null)          { _toast('اختر تخصص الطبيب'); return; }
+    final prefs   = await SharedPreferences.getInstance();
+    final clinicId = prefs.getString('user_id');
+    if (clinicId == null || !mounted) return;
+    // Build working_hours payload
+    final Map<String, dynamic> workingHours = {};
+    for (final d in _dayOrder) {
+      final e = _wh[d]!;
+      workingHours[d] = e.isOpen ? {'from': e.from, 'to': e.to} : null;
+    }
+    context.read<ClinicCubit>().addDoctor(
+      clinicId:        clinicId,
+      name:            _nameCtrl.text.trim(),
+      specialtyId:     _specialtyId,
+      bio:             _bioCtrl.text.trim().isNotEmpty ? _bioCtrl.text.trim() : null,
+      yearsExperience: int.tryParse(_yearsCtrl.text.trim()),
+      isAvailable:     _isAvailable,
+      workingHours:    workingHours,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        leading: AppBackButton(onTap: () => Navigator.pop(context)),
-        title: Column(children: [
-          Text('إضافة طبيب', style: AppTextStyles.h4),
-          Text('أضف طبيباً جديداً للعيادة', style: AppTextStyles.caption),
-        ]),
-        backgroundColor: AppColors.white,
-        bottom: const PreferredSize(preferredSize: Size.fromHeight(1), child: Divider(height: 1, color: AppColors.border)),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(children: [
-          // Avatar selector
-          Center(child: Stack(children: [
-            Container(
-              width: 84, height: 84,
-              decoration: BoxDecoration(color: AppColors.cLight, shape: BoxShape.circle),
-              child: Center(
-                child: Image.asset(Assets.iconsDoctorMale, width: 44, height: 44),
-              ),
-            ),
-            Positioned(bottom: 0, left: 0,
-              child: Container(width: 28, height: 28, decoration: const BoxDecoration(color: AppColors.cPrimary, shape: BoxShape.circle),
-                child: const Icon(Icons.edit_rounded, size: 14, color: Colors.white))),
-          ])),
-          const SizedBox(height: 24),
+    return BlocListener<ClinicCubit, ClinicState>(
+      listener: (context, state) {
+        if (state is ClinicActionSuccess) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(state.message, style: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w700)),
+            backgroundColor: AppColors.green, behavior: SnackBarBehavior.floating, shape: const StadiumBorder(),
+          ));
+          Navigator.pop(context);
+        } else if (state is ClinicError) {
+          _toast(state.message);
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.bg,
+        appBar: AppBar(
+          leading: AppBackButton(onTap: () => Navigator.pop(context)),
+          title: Column(children: [
+            Text('إضافة طبيب', style: AppTextStyles.h4),
+            Text('أضف طبيباً جديداً للعيادة', style: AppTextStyles.caption),
+          ]),
+          backgroundColor: AppColors.white,
+          bottom: const PreferredSize(
+            preferredSize: Size.fromHeight(1),
+            child: Divider(height: 1, color: AppColors.border),
+          ),
+        ),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-          AppCard(padding: const EdgeInsets.all(18), child: Column(children: [
-            _DocField('الاسم الكامل',     'د. اسم الطبيب'),
-            const Divider(height: 1, color: AppColors.border),
-            _DocField('التخصص',          'أسنان / قلب / عيون...'),
-            const Divider(height: 1, color: AppColors.border),
-            _DocField('رقم الترخيص',    'رقم الترخيص الطبي'),
-            const Divider(height: 1, color: AppColors.border),
-            _DocField('رقم الجوال',     '+965 XXXX XXXX'),
-            const Divider(height: 1, color: AppColors.border),
-            _DocField('البريد الإلكتروني','doctor@example.com'),
-          ])),
-          const SizedBox(height: 20),
-          AppButton(label: '+ إضافة الطبيب', bg: AppColors.cPrimary,
-            onTap: () => Navigator.pop(context)),
-        ]),
+            // ── Avatar ──────────────────────────────────────
+            Center(child: Stack(children: [
+              Container(
+                width: 84, height: 84,
+                decoration: BoxDecoration(color: AppColors.cLight, shape: BoxShape.circle),
+                child: Center(child: Image.asset(Assets.iconsDoctorMale, width: 44, height: 44)),
+              ),
+              Positioned(bottom: 0, left: 0,
+                child: Container(
+                  width: 28, height: 28,
+                  decoration: const BoxDecoration(color: AppColors.cPrimary, shape: BoxShape.circle),
+                  child: const Icon(Icons.edit_rounded, size: 14, color: Colors.white),
+                )),
+            ])),
+            const SizedBox(height: 24),
+
+            // ── Info card ────────────────────────────────────
+            AppCard(padding: EdgeInsets.zero, child: Column(children: [
+              _AddDoctorField(label: 'الاسم الكامل', hint: 'د. اسم الطبيب',
+                  controller: _nameCtrl, icon: Icons.person_outline_rounded),
+              const Divider(height: 1, color: AppColors.border),
+              _AddDoctorField(label: 'سنوات الخبرة', hint: '10',
+                  controller: _yearsCtrl, icon: Icons.workspace_premium_outlined,
+                  keyboardType: TextInputType.number),
+              const Divider(height: 1, color: AppColors.border),
+              _AddDoctorField(label: 'نبذة عن الطبيب', hint: 'تخصصات، شهادات، خبرات...',
+                  controller: _bioCtrl, icon: Icons.info_outline_rounded, maxLines: 3),
+            ])),
+
+            const SizedBox(height: 20),
+
+            // ── Specialty ────────────────────────────────────
+            Text('التخصص الطبي *', style: AppTextStyles.bodyMd),
+            const SizedBox(height: 12),
+            Wrap(spacing: 8, runSpacing: 8,
+              children: _kSpecialties.map((s) {
+                final (id, name, icon) = s;
+                final sel = _specialtyId == id;
+                return GestureDetector(
+                  onTap: () => setState(() => _specialtyId = id),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: sel ? AppColors.cPrimary : AppColors.white,
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      border: Border.all(color: sel ? AppColors.cPrimary : AppColors.border, width: sel ? 2 : 1.5),
+                      boxShadow: sel ? [BoxShadow(color: AppColors.cPrimary.withOpacity(0.15), blurRadius: 8, offset: const Offset(0, 3))] : [],
+                    ),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text(icon, style: const TextStyle(fontSize: 17)),
+                      const SizedBox(width: 6),
+                      Text(name, style: AppTextStyles.bodyMd.copyWith(
+                          fontSize: 13, color: sel ? Colors.white : AppColors.text)),
+                    ]),
+                  ),
+                );
+              }).toList(),
+            ),
+
+            const SizedBox(height: 20),
+
+            // ── Working hours ────────────────────────────────
+            Text('ساعات العمل', style: AppTextStyles.bodyMd),
+            const SizedBox(height: 4),
+            Text('حدد أيام وساعات عمل الطبيب', style: AppTextStyles.caption),
+            const SizedBox(height: 12),
+            ..._dayOrder.map((dayKey) {
+              final e = _wh[dayKey]!;
+              return Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                decoration: BoxDecoration(
+                  color: AppColors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: e.isOpen ? AppColors.cPrimary.withOpacity(0.35) : AppColors.border,
+                    width: e.isOpen ? 1.5 : 1,
+                  ),
+                ),
+                child: Column(children: [
+                  // day toggle row
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    child: Row(children: [
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        width: 36, height: 36,
+                        decoration: BoxDecoration(
+                          color: e.isOpen ? AppColors.cPrimary : AppColors.bg,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Center(child: Text(
+                          _dayAr[dayKey]![0],
+                          style: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w800, fontSize: 14,
+                              color: e.isOpen ? Colors.white : AppColors.textHint),
+                        )),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(_dayAr[dayKey]!, style: AppTextStyles.bodyMd.copyWith(
+                          color: e.isOpen ? AppColors.text : AppColors.textHint)),
+                      const Spacer(),
+                      GestureDetector(
+                        onTap: () => setState(() => _wh[dayKey] = e.copyWith(isOpen: !e.isOpen)),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          width: 44, height: 24,
+                          decoration: BoxDecoration(
+                            color: e.isOpen ? AppColors.cPrimary : AppColors.border,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: AnimatedAlign(
+                            duration: const Duration(milliseconds: 200),
+                            alignment: e.isOpen ? Alignment.centerRight : Alignment.centerLeft,
+                            child: Container(margin: const EdgeInsets.all(3), width: 18, height: 18,
+                                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
+                          ),
+                        ),
+                      ),
+                    ]),
+                  ),
+                  // time pickers — only when open
+                  if (e.isOpen) ...[
+                    const Divider(height: 1, color: Color(0x0F000000)),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      child: Row(children: [
+                        Expanded(child: _TimePill(
+                          label: 'من',
+                          time: e.from,
+                          onTap: () async {
+                            final parts = e.from.split(':');
+                            final picked = await showTimePicker(
+                              context: context,
+                              initialTime: TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1])),
+                            );
+                            if (picked != null) {
+                              setState(() => _wh[dayKey] = e.copyWith(
+                                from: '${picked.hour.toString().padLeft(2,'0')}:${picked.minute.toString().padLeft(2,'0')}',
+                              ));
+                            }
+                          },
+                        )),
+                        const SizedBox(width: 10),
+                        Expanded(child: _TimePill(
+                          label: 'إلى',
+                          time: e.to,
+                          onTap: () async {
+                            final parts = e.to.split(':');
+                            final picked = await showTimePicker(
+                              context: context,
+                              initialTime: TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1])),
+                            );
+                            if (picked != null) {
+                              setState(() => _wh[dayKey] = e.copyWith(
+                                to: '${picked.hour.toString().padLeft(2,'0')}:${picked.minute.toString().padLeft(2,'0')}',
+                              ));
+                            }
+                          },
+                        )),
+                      ]),
+                    ),
+                  ],
+                ]),
+              );
+            }),
+
+            const SizedBox(height: 20),
+
+            // ── Availability toggle ──────────────────────────
+            AppCard(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: 40, height: 40,
+                  decoration: BoxDecoration(
+                    color: _isAvailable ? AppColors.greenLight : AppColors.bg,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    _isAvailable ? Icons.check_circle_outline_rounded : Icons.pause_circle_outline_rounded,
+                    color: _isAvailable ? AppColors.green : AppColors.textHint, size: 22,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('متاح للحجز', style: AppTextStyles.bodyMd),
+                  Text(_isAvailable ? 'الطبيب يقبل مواعيد جديدة' : 'الطبيب غير متاح حالياً',
+                      style: AppTextStyles.caption.copyWith(
+                          color: _isAvailable ? AppColors.green : AppColors.textHint)),
+                ])),
+                GestureDetector(
+                  onTap: () => setState(() => _isAvailable = !_isAvailable),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    width: 48, height: 26,
+                    decoration: BoxDecoration(
+                      color: _isAvailable ? AppColors.green : AppColors.border,
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: AnimatedAlign(
+                      duration: const Duration(milliseconds: 220),
+                      alignment: _isAvailable ? Alignment.centerRight : Alignment.centerLeft,
+                      child: Container(margin: const EdgeInsets.all(3), width: 20, height: 20,
+                          decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
+                    ),
+                  ),
+                ),
+              ]),
+            ),
+
+            const SizedBox(height: 28),
+
+            BlocBuilder<ClinicCubit, ClinicState>(
+              builder: (context, state) {
+                final loading = state is ClinicLoading;
+                return AppButton(
+                  label: '+ إضافة الطبيب',
+                  bg: AppColors.cPrimary,
+                  isLoading: loading,
+                  onTap: loading ? null : _submit,
+                );
+              },
+            ),
+            const SizedBox(height: 32),
+          ]),
+        ),
       ),
     );
   }
 }
 
-class _DocField extends StatelessWidget {
+class _AddDoctorField extends StatelessWidget {
   final String label, hint;
-  const _DocField(this.label, this.hint);
+  final TextEditingController controller;
+  final IconData icon;
+  final TextInputType? keyboardType;
+  final int maxLines;
+  const _AddDoctorField({
+    required this.label, required this.hint,
+    required this.controller, required this.icon,
+    this.keyboardType, this.maxLines = 1,
+  });
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: AppTextStyles.caption),
-        const SizedBox(height: 6),
-        TextFormField(
-          textDirection: TextDirection.rtl,
-          textAlign: TextAlign.right,
-          decoration: InputDecoration(hintText: hint),
-          style: AppTextStyles.body.copyWith(fontSize: 15),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(icon, size: 20, color: AppColors.cPrimary),
         ),
+        const SizedBox(width: 14),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, style: AppTextStyles.caption),
+          const SizedBox(height: 6),
+          TextField(
+            controller: controller,
+            keyboardType: keyboardType,
+            maxLines: maxLines,
+            textAlign: TextAlign.right,
+            onTapOutside: (_) => FocusScope.of(context).unfocus(),
+            style: AppTextStyles.body.copyWith(fontSize: 15, color: AppColors.text),
+            decoration: InputDecoration(
+              hintText: hint,
+              hintStyle: AppTextStyles.body.copyWith(color: AppColors.textHint, fontSize: 13),
+              filled: true, fillColor: AppColors.bg, isDense: true,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.sm), borderSide: const BorderSide(color: AppColors.border, width: 1.5)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.sm), borderSide: const BorderSide(color: AppColors.border, width: 1.5)),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.sm), borderSide: const BorderSide(color: AppColors.cPrimary, width: 2)),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            ),
+          ),
+        ])),
       ]),
     );
   }
@@ -310,6 +630,33 @@ class _DocField extends StatelessWidget {
 // ═══════════════════════════════════════════════════════════════════
 // CLINIC NOTIFICATIONS  [Routes.clinicNotifications]
 // ═══════════════════════════════════════════════════════════════════
+
+class _TimePill extends StatelessWidget {
+  final String label, time;
+  final VoidCallback onTap;
+  const _TimePill({required this.label, required this.time, required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppColors.cLight,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(children: [
+          const Icon(Icons.access_time_rounded, color: AppColors.cPrimary, size: 16),
+          const SizedBox(width: 8),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label, style: const TextStyle(fontFamily: 'Cairo', fontSize: 10, color: AppColors.textHint, fontWeight: FontWeight.w600)),
+            Text(time, style: const TextStyle(fontFamily: 'Cairo', fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.cPrimary)),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
 
 class ClinicNotificationsScreen extends StatelessWidget {
   const ClinicNotificationsScreen({super.key});

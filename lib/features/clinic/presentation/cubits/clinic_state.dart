@@ -20,6 +20,7 @@ class ClinicLoaded extends ClinicState {
   final Map<String, dynamic>? patientSummary;
   final ClinicModel? profile;
   final ClinicHomeModel? homeData;
+  final List<SpecialtyModel>? specialties;
 
   ClinicLoaded({
     this.stats,
@@ -32,6 +33,7 @@ class ClinicLoaded extends ClinicState {
     this.patientSummary,
     this.profile,
     this.homeData,
+    this.specialties,
   });
 
   ClinicLoaded copyWith({
@@ -45,6 +47,7 @@ class ClinicLoaded extends ClinicState {
     Map<String, dynamic>? patientSummary,
     ClinicModel? profile,
     ClinicHomeModel? homeData,
+    List<SpecialtyModel>? specialties,
   }) {
     return ClinicLoaded(
       stats: stats ?? this.stats,
@@ -57,6 +60,7 @@ class ClinicLoaded extends ClinicState {
       patientSummary: patientSummary ?? this.patientSummary,
       profile: profile ?? this.profile,
       homeData: homeData ?? this.homeData,
+      specialties: specialties ?? this.specialties,
     );
   }
 }

@@ -91,7 +91,10 @@ class PatientProfileScreen extends StatelessWidget {
                         const SizedBox(width: 20),
                         _HealthChip('الجنس', profile?.gender == 'male' ? 'ذكر' : (profile?.gender == 'female' ? 'أنثى' : '—')),
                         const SizedBox(width: 20),
-                        _HealthChip('الحساسية', (profile?.allergies?.isNotEmpty ?? false) ? 'يوجد' : 'لا يوجد'),
+                        _HealthChip('الحساسية',
+                          (profile?.allergies != null && profile!.allergies!.isNotEmpty)
+                            ? (profile.allergies!.length > 12 ? '${profile.allergies!.substring(0, 12)}…' : profile.allergies!)
+                            : 'لا يوجد'),
                       ]),
                     ]),
                   ),
@@ -110,6 +113,16 @@ class PatientProfileScreen extends StatelessWidget {
                     SettingsItem(iconBg: AppColors.amberLight, iconAsset: Assets.iconsTimeClock, label: 'تاريخ الميلاد', value: profile?.birthDate ?? '—', onTap: () => Navigator.pushNamed(context, Routes.patientProfileEdit)),
                     const Divider(height: 1, color: AppColors.border),
                     SettingsItem(iconBg: AppColors.redLight, iconAsset: Assets.iconsBloodType, label: 'فصيلة الدم', value: profile?.bloodType ?? '—', onTap: () => Navigator.pushNamed(context, Routes.patientProfileEdit)),
+                    const Divider(height: 1, color: AppColors.border),
+                    SettingsItem(
+                      iconBg: AppColors.amberLight,
+                      iconAsset: Assets.iconsDocumentFile,
+                      label: 'الحساسية',
+                      value: (profile?.allergies != null && profile!.allergies!.isNotEmpty)
+                          ? profile.allergies!
+                          : 'لا يوجد',
+                      onTap: () => Navigator.pushNamed(context, Routes.patientProfileEdit),
+                    ),
                   ])),
                 ),
               ),

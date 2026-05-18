@@ -46,10 +46,10 @@ class _ClinicBottomNav extends StatelessWidget {
   const _ClinicBottomNav({required this.index, required this.onTap});
 
   static const _items = [
-    (Assets.iconsClinicNavDashboard, 'الرئيسية'),
-    (Assets.iconsClinicNavSchedule,  'الجدول'),
-    (Assets.iconsClinicNavPatients,  'المرضى'),
-    (Assets.iconsClinicNavSettings,  'الإعدادات'),
+    (Icons.dashboard_rounded, Icons.dashboard_outlined, 'الرئيسية'),
+    (Icons.calendar_today_rounded, Icons.calendar_today_outlined, 'الجدول'),
+    (Icons.people_rounded, Icons.people_outline_rounded, 'المرضى'),
+    (Icons.settings_rounded, Icons.settings_outlined, 'الإعدادات'),
   ];
 
   @override
@@ -63,8 +63,9 @@ class _ClinicBottomNav extends StatelessWidget {
       padding: EdgeInsets.only(top: 8, bottom: MediaQuery.of(context).padding.bottom + 8),
       child: Row(
         children: List.generate(_items.length, (i) => _ClinicNavItem(
-          assetPath: _items[i].$1,
-          label: _items[i].$2,
+          activeIcon: _items[i].$1,
+          inactiveIcon: _items[i].$2,
+          label: _items[i].$3,
           isActive: index == i,
           onTap: () => onTap(i),
         )),
@@ -74,24 +75,41 @@ class _ClinicBottomNav extends StatelessWidget {
 }
 
 class _ClinicNavItem extends StatelessWidget {
-  final String assetPath;
+  final IconData activeIcon;
+  final IconData inactiveIcon;
   final String label;
   final bool isActive;
   final VoidCallback? onTap;
 
-  const _ClinicNavItem({required this.assetPath, required this.label, this.isActive = false, this.onTap});
+  const _ClinicNavItem({
+    required this.activeIcon,
+    required this.inactiveIcon,
+    required this.label,
+    this.isActive = false,
+    this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     const activeColor = AppColors.cPrimary;
     final color = isActive ? activeColor : AppColors.textHint;
+    final icon = isActive ? activeIcon : inactiveIcon;
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Image.asset(assetPath, width: 22, height: 22),
-          const SizedBox(height: 3),
+          AnimatedScale(
+            scale: isActive ? 1.15 : 1.0,
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            child: Icon(
+              icon,
+              color: color,
+              size: 24,
+            ),
+          ),
+          const SizedBox(height: 4),
           Text(label, style: AppTextStyles.label.copyWith(color: color, fontSize: 10)),
         ]),
       ),

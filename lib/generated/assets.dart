@@ -58,11 +58,13 @@ class Assets {
   static const String iconsTargetGoal = 'assets/icons/target_goal.png';
   static const String iconsTimeClock = 'assets/icons/time_clock.png';
   static const String iconsUserAccount = 'assets/icons/user_account.png';
+  static const String iconsWait = 'assets/icons/wait.png';
   static const String imagesREADME = 'assets/images/README.md';
   static const String svgAppLogoMedicalCross = 'assets/svg/app_logo_medical_cross.png';
   static const String svgSearchIcon = 'assets/svg/search_icon.svg';
   static const String translationsAr = 'assets/translations/ar.json';
   static const String translationsEn = 'assets/translations/en.json';
   static const String pending = 'assets/icons/pending.png';
+  static const String cancel = 'assets/icons/cancel.png';
 
 }

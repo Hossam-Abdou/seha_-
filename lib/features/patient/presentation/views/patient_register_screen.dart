@@ -22,6 +22,7 @@ class _PatientRegisterScreenState extends State<PatientRegisterScreen> {
   
   String _selectedGender = 'Male';
   String _selectedBloodType = 'O+';
+  bool _obscurePassword = true;
 
   final List<String> _bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
   final List<String> _genders = ['Male', 'Female'];
@@ -123,8 +124,17 @@ class _PatientRegisterScreenState extends State<PatientRegisterScreen> {
                 _buildLabel('كلمة المرور *'),
                 TextFormField(
                   controller: _passwordCtrl,
-                  obscureText: true,
-                  decoration: _inputDecoration('أدخل كلمة المرور'),
+                  obscureText: _obscurePassword,
+                  decoration: _inputDecoration('أدخل كلمة المرور').copyWith(
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                        color: AppColors.textHint,
+                        size: 20,
+                      ),
+                      onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                    ),
+                  ),
                   style: AppTextStyles.body,
                 ),
                 const SizedBox(height: 16),

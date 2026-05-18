@@ -364,10 +364,10 @@ class PatientBottomNav extends StatelessWidget {
   const PatientBottomNav({super.key, required this.index, required this.onTap});
 
   static const _items = [
-    (Assets.iconsPatientNavHome,         'الرئيسية'),
-    (Assets.iconsPatientNavAppointments, 'مواعيدي'),
-    (Assets.iconsPatientNavSearch,       'بحث'),
-    (Assets.iconsPatientNavProfile,      'حسابي'),
+    (Icons.home_rounded, Icons.home_outlined, 'الرئيسية'),
+    (Icons.calendar_month_rounded, Icons.calendar_month_outlined, 'مواعيدي'),
+    (Icons.search_rounded, Icons.search_rounded, 'بحث'),
+    (Icons.person_rounded, Icons.person_outline_rounded, 'حسابي'),
   ];
 
   @override
@@ -380,9 +380,10 @@ class PatientBottomNav extends StatelessWidget {
       ),
       padding: EdgeInsets.only(top: 8, bottom: MediaQuery.of(context).padding.bottom + 8),
       child: Row(
-        children: List.generate(_items.length, (i) => _PngNavItem(
-          assetPath: _items[i].$1,
-          label: _items[i].$2,
+        children: List.generate(_items.length, (i) => _PatientNavItem(
+          activeIcon: _items[i].$1,
+          inactiveIcon: _items[i].$2,
+          label: _items[i].$3,
           isActive: index == i,
           onTap: () => onTap(i),
         )),
@@ -391,14 +392,16 @@ class PatientBottomNav extends StatelessWidget {
   }
 }
 
-class _PngNavItem extends StatelessWidget {
-  final String assetPath;
+class _PatientNavItem extends StatelessWidget {
+  final IconData activeIcon;
+  final IconData inactiveIcon;
   final String label;
   final bool isActive;
   final VoidCallback? onTap;
 
-  const _PngNavItem({
-    required this.assetPath,
+  const _PatientNavItem({
+    required this.activeIcon,
+    required this.inactiveIcon,
     required this.label,
     this.isActive = false,
     this.onTap,
@@ -407,13 +410,23 @@ class _PngNavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = isActive ? AppColors.pPrimary : AppColors.textHint;
+    final icon = isActive ? activeIcon : inactiveIcon;
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Image.asset(assetPath, width: 22, height: 22),
-          const SizedBox(height: 3),
+          AnimatedScale(
+            scale: isActive ? 1.15 : 1.0,
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            child: Icon(
+              icon,
+              color: color,
+              size: 24,
+            ),
+          ),
+          const SizedBox(height: 4),
           Text(label, style: AppTextStyles.label.copyWith(color: color, fontSize: 10)),
         ]),
       ),

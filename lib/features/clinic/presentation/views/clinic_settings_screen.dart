@@ -47,6 +47,12 @@ class _ClinicSettingsScreenState extends State<ClinicSettingsScreen> {
           if (state is ClinicLoaded) {
             profile = state.profile;
             doctors = state.doctors ?? [];
+          } else {
+            // Restore from cubit's last known data so state transitions
+            // (ClinicActionSuccess, ClinicLoading) don't wipe the UI
+            final cubit = context.read<ClinicCubit>();
+            profile = cubit.lastLoadedData?.profile ?? profile;
+            doctors = cubit.lastLoadedData?.doctors ?? doctors;
           }
 
           return CustomScrollView(slivers: [
@@ -113,7 +119,11 @@ class _ClinicSettingsScreenState extends State<ClinicSettingsScreen> {
                                       color: Colors.white70)),
                             ])),
                         TextButton(
-                          onPressed: () {},
+                          onPressed: profile == null ? null : () => Navigator.pushNamed(
+                            context,
+                            Routes.editClinicProfile,
+                            arguments: profile,
+                          ),
                           style: TextButton.styleFrom(
                               backgroundColor: Colors.white.withOpacity(0.2),
                               shape: const StadiumBorder()),
@@ -146,21 +156,23 @@ class _ClinicSettingsScreenState extends State<ClinicSettingsScreen> {
                 const SizedBox(height: 14),
 
                 // Working hours
-                _ClinicSection(title: 'ساعات العمل', children: [
-                  _ClinicSettingItem(
-                      Assets.iconsTimeClock,
-                      AppColors.cLight,
-                      'أوقات الدوام',
-                      profile?.workingHours ?? '9:00 ص – 8:00 م',
-                      onTap: () =>
-                          Navigator.pushNamed(context, Routes.clinicHours)),
-                  _ClinicSettingToggle(
-                      Assets.iconsCheckmarkDone,
-                      AppColors.greenLight,
-                      'قبول المواعيد الجديدة',
-                      true),
-                ]),
-                const SizedBox(height: 14),
+
+
+                // _ClinicSection(title: 'ساعات العمل', children: [
+                //   _ClinicSettingItem(
+                //       Assets.iconsTimeClock,
+                //       AppColors.cLight,
+                //       'أوقات الدوام',
+                //       profile?.workingHours ?? '9:00 ص – 8:00 م',
+                //       onTap: () =>
+                //           Navigator.pushNamed(context, Routes.clinicHours)),
+                //   _ClinicSettingToggle(
+                //       Assets.iconsCheckmarkDone,
+                //       AppColors.greenLight,
+                //       'قبول المواعيد الجديدة',
+                //       true),
+                // ]),
+                // const SizedBox(height: 14),
 
                 // Doctors
                 _ClinicSection(title: 'الأطباء', children: [
@@ -216,6 +228,10 @@ class _ClinicSettingsScreenState extends State<ClinicSettingsScreen> {
                   _ClinicSettingItem(Assets.iconsPremiumDiamond,
                       AppColors.amberLight, 'الباقة الحالية', 'يتجدد قريباً',
                       badge: 'مميز'),
+                  _ClinicSettingItem(Assets.iconsTimeClock, AppColors.redLight,
+                      'تغيير كلمة المرور', '',
+                      onTap: () =>
+                          Navigator.pushNamed(context, Routes.changeClinicPassword)),
                   _ClinicSettingItem(Assets.iconsStatsChart, AppColors.greenLight,
                       'التقارير والإحصائيات', '',
                       onTap: () =>

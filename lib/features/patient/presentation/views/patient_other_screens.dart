@@ -598,31 +598,31 @@ class _PatientProfileEditScreenState extends State<PatientProfileEditScreen> {
         SliverPadding(
           padding: const EdgeInsets.all(20),
           sliver: SliverList(delegate: SliverChildListDelegate([
+            // ── Personal info card ──────────────────────────
             AppCard(
-              padding: EdgeInsets.zero,
+              padding: const EdgeInsets.fromLTRB(0, 6, 0, 6),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                   child: Text('المعلومات الشخصية', style: AppTextStyles.label.copyWith(fontSize: 11)),
                 ),
                 _buildField('الاسم الكامل', _nameCtrl),
-                const Divider(height: 1, color: AppColors.border),
                 _buildField('رقم الجوال', _phoneCtrl, enabled: false),
-                const Divider(height: 1, color: AppColors.border),
                 _buildDateField('تاريخ الميلاد', _birthDateCtrl),
               ]),
             ),
             const SizedBox(height: 14),
+            // ── Health info card ────────────────────────────
             AppCard(
-              padding: EdgeInsets.zero,
+              padding: const EdgeInsets.fromLTRB(0, 6, 0, 6),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                   child: Text('المعلومات الصحية', style: AppTextStyles.label.copyWith(fontSize: 11)),
                 ),
                 _buildBloodTypeDropdown(),
-                const Divider(height: 1, color: AppColors.border),
-                _buildField('الحساسية', _allergiesCtrl),
+                // Allergies — multi-line so long text fits
+                _buildField('الحساسية (مثال: بنسلين، غبار...)', _allergiesCtrl, maxLines: 3),
               ]),
             ),
             const SizedBox(height: 20),
@@ -636,9 +636,9 @@ class _PatientProfileEditScreenState extends State<PatientProfileEditScreen> {
 
   final List<String> _bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
-  Widget _buildField(String label, TextEditingController ctrl, {bool enabled = true}) {
+  Widget _buildField(String label, TextEditingController ctrl, {bool enabled = true, int maxLines = 1}) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label, style: AppTextStyles.caption),
         const SizedBox(height: 6),
@@ -646,14 +646,33 @@ class _PatientProfileEditScreenState extends State<PatientProfileEditScreen> {
           controller: ctrl,
           enabled: enabled,
           textAlign: TextAlign.right,
+          maxLines: maxLines,
           style: AppTextStyles.body.copyWith(fontSize: 15, color: enabled ? AppColors.text : AppColors.textHint),
           decoration: InputDecoration(
             hintText: label,
-            border: InputBorder.none,
-            isDense: true,
-            contentPadding: EdgeInsets.zero,
+            hintStyle: AppTextStyles.body.copyWith(color: AppColors.textHint),
+            filled: true,
+            fillColor: enabled ? AppColors.bg : AppColors.bg.withOpacity(0.5),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: AppColors.border, width: 1.5),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: AppColors.border, width: 1.5),
+            ),
+            disabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: AppColors.border, width: 1.5),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: AppColors.pPrimary, width: 2),
+            ),
           ),
         ),
+        const SizedBox(height: 10),
       ]),
     );
   }
@@ -664,7 +683,7 @@ class _PatientProfileEditScreenState extends State<PatientProfileEditScreen> {
         DateTime? pickedDate = await showDatePicker(
           context: context,
           initialDate: DateTime.tryParse(ctrl.text) ?? DateTime.now().subtract(const Duration(days: 365 * 20)),
-          firstDate: DateTime(1900),
+          firstDate: DateTime(1900), 
           lastDate: DateTime.now(),
           builder: (context, child) {
             return Theme(
@@ -687,19 +706,39 @@ class _PatientProfileEditScreenState extends State<PatientProfileEditScreen> {
 
   Widget _buildBloodTypeDropdown() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('فصيلة الدم', style: AppTextStyles.caption),
         const SizedBox(height: 6),
         DropdownButtonFormField<String>(
           value: _bloodTypes.contains(_bloodTypeCtrl.text) ? _bloodTypeCtrl.text : null,
+          hint: Text('اختر فصيلة الدم', style: AppTextStyles.body.copyWith(color: AppColors.textHint)),
           items: _bloodTypes.map((b) => DropdownMenuItem(value: b, child: Text(b, style: AppTextStyles.body))).toList(),
           onChanged: (val) => setState(() => _bloodTypeCtrl.text = val!),
-          decoration: const InputDecoration(border: InputBorder.none, isDense: true, contentPadding: EdgeInsets.zero),
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: AppColors.bg,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: AppColors.border, width: 1.5),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: AppColors.border, width: 1.5),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: AppColors.pPrimary, width: 2),
+            ),
+          ),
           icon: const Icon(Icons.arrow_drop_down_rounded, color: AppColors.pPrimary),
           dropdownColor: AppColors.white,
+          isExpanded: true,
         ),
+        const SizedBox(height: 10),
       ]),
     );
   }
 }
+

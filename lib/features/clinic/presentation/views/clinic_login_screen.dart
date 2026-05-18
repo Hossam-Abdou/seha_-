@@ -17,6 +17,7 @@ class ClinicLoginScreen extends StatefulWidget {
 class _ClinicLoginScreenState extends State<ClinicLoginScreen> {
   final _phoneCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
+  bool _obscurePassword = true;
 
   @override
   void dispose() {
@@ -116,11 +117,19 @@ class _ClinicLoginScreenState extends State<ClinicLoginScreen> {
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _passwordCtrl,
-                      obscureText: true,
+                      obscureText: _obscurePassword,
                       decoration: InputDecoration(
                         hintText: 'أدخل كلمة المرور',
                         filled: true,
                         fillColor: AppColors.bg,
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                            color: AppColors.textHint,
+                            size: 20,
+                          ),
+                          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                        ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.sm),
                           borderSide: const BorderSide(color: AppColors.border, width: 1.5),

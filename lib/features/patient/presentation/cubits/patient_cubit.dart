@@ -48,80 +48,90 @@ class PatientCubit extends Cubit<PatientState> {
 
   Future<void> fetchHomeData(String patientId) async {
     emit(PatientLoading());
-    print('PatientCubit: Starting fetchHomeData for $patientId');
+    print('PatientCubit: Starting parallel fetchHomeData for $patientId');
 
     PatientModel? profile;
     Map<String, dynamic>? stats;
-    List<AppointmentModel> upcomingAppointments = [];
-    List<SpecialtyModel> specialties = [];
-    List<ClinicModel> clinics = [];
+    List<AppointmentModel>? upcomingAppointments;
+    List<SpecialtyModel>? specialties;
+    List<ClinicModel>? clinics;
     
     String errorLog = "";
 
-    // 1. Fetch Home Data (Profile, Stats, Upcoming Appts)
     try {
-      final response = await _apiService.getPatientHome(patientId);
-      print('PatientCubit: Home response: $response');
-      if (response is Map<String, dynamic>) {
-        if (response['patient'] != null) {
-          profile = PatientModel.fromJson(response['patient']);
+      // Execute all 3 API calls in parallel
+      final results = await Future.wait([
+        _apiService.getPatientHome(patientId).catchError((e) {
+          errorLog += "Home API Error: $e | ";
+          return null;
+        }),
+        _apiService.getSpecialties().catchError((e) {
+          errorLog += "Specialties Error: $e | ";
+          return null;
+        }),
+        _apiService.getClinics().catchError((e) {
+          errorLog += "Clinics Error: $e | ";
+          return null;
+        }),
+      ]);
+
+      // 1. Process Home Data
+      final homeResponse = results[0];
+      if (homeResponse != null && homeResponse is Map<String, dynamic>) {
+        if (homeResponse['patient'] != null) {
+          profile = PatientModel.fromJson(homeResponse['patient']);
         }
-        stats = response['stats'];
-        if (response['upcoming_appointments'] is List) {
-          upcomingAppointments = (response['upcoming_appointments'] as List)
+        stats = homeResponse['stats'];
+        if (homeResponse['upcoming_appointments'] is List) {
+          upcomingAppointments = (homeResponse['upcoming_appointments'] as List)
               .map((e) => AppointmentModel.fromJson(e))
               .toList();
         }
-      }
-    } catch (e) {
-      print('PatientCubit: Home API Error: $e');
-      errorLog += "Home API Error: $e | ";
-      
-      // Fallback: If home API fails, try to fetch profile at least
-      try {
-        final profileResponse = await _apiService.getPatientProfile(patientId);
-        if (profileResponse is Map<String, dynamic>) {
-          profile = PatientModel.fromJson(profileResponse);
+      } else {
+        // Fallback for profile if main home API failed
+        try {
+          final profileResponse = await _apiService.getPatientProfile(patientId);
+          if (profileResponse is Map<String, dynamic>) {
+            profile = PatientModel.fromJson(profileResponse);
+          }
+        } catch (e) {
+          errorLog += "Profile Fallback Error: $e | ";
         }
-      } catch (innerE) {
-        errorLog += "Profile Fallback Error: $innerE | ";
       }
-    }
 
-    // 2. Fetch Specialties
-    try {
-      final response = await _apiService.getSpecialties();
-      if (response is List) {
-        specialties = response.map((e) => SpecialtyModel.fromJson(e)).toList();
+      // 2. Process Specialties
+      final specsResponse = results[1];
+      if (specsResponse != null && specsResponse is List) {
+        specialties = specsResponse.map((e) => SpecialtyModel.fromJson(e)).toList();
+      } else {
+        specialties = []; // Only set to empty list if API explicitly finished (even if it failed, we treat it as empty for UI purposes if we want to stop loading)
+      }
+
+      // 3. Process Clinics
+      final clinicsResponse = results[2];
+      if (clinicsResponse != null && clinicsResponse is List) {
+        clinics = clinicsResponse.map((e) => ClinicModel.fromJson(e)).toList();
+      } else {
+        clinics = [];
+      }
+
+      if (profile == null && (specialties == null || specialties.isEmpty) && (clinics == null || clinics.isEmpty)) {
+        emit(PatientError("فشل في تحميل بيانات الصفحة الرئيسية. الأخطاء: $errorLog"));
+      } else {
+        emit(PatientLoaded(
+          profile: profile,
+          stats: stats,
+          // Store home-API upcoming appointments in dedicated field so that
+          // fetchAppointments() (called by the Appointments tab) never
+          // overwrites them in the shared `appointments` list.
+          upcomingAppointments: upcomingAppointments ?? [],
+          specialties: specialties,
+          clinics: clinics,
+        ));
       }
     } catch (e) {
-      errorLog += "Specialties Error: $e | ";
-    }
-
-    // 3. Fetch Clinics
-    try {
-      final response = await _apiService.getClinics();
-      if (response is List) {
-        clinics = response.map((e) => ClinicModel.fromJson(e)).toList();
-      }
-    } catch (e) {
-      errorLog += "Clinics Error: $e | ";
-    }
-
-    if (profile == null && specialties.isEmpty && clinics.isEmpty) {
-      emit(PatientError("فشل في تحميل بيانات الصفحة الرئيسية. الأخطاء: $errorLog"));
-    } else {
-      emit(PatientLoaded(
-        profile: profile,
-        stats: stats,
-        appointments: upcomingAppointments,
-        specialties: specialties,
-        clinics: clinics,
-      ));
-      
-      if (errorLog.isNotEmpty) {
-        print('PatientCubit: Partially loaded with errors: $errorLog');
-      }
+      print('PatientCubit: Unexpected fetchHomeData Error: $e');
+      emit(PatientError("حدث خطأ غير متوقع: $e"));
     }
   }
   Future<void> fetchSpecialties() async {
@@ -432,10 +442,18 @@ class PatientCubit extends Cubit<PatientState> {
   }
   Future<void> fetchClinicDetails(String clinicId) async {
     final currentLoadedState = _getCurrentData();
-    emit(currentLoadedState.copyWith(isClinicLoading: true));
+    emit(currentLoadedState.copyWith(isClinicLoading: true, clinicStats: null));
     try {
-      final clinicResponse = await _apiService.getClinicDetails(clinicId);
-      final doctorResponse = await _apiService.getDoctorsByClinic(clinicId);
+      // Execute 3 calls in parallel
+      final results = await Future.wait([
+        _apiService.getClinicDetails(clinicId),
+        _apiService.getDoctorsByClinic(clinicId),
+        _apiService.getClinicStats(clinicId).catchError((_) => null), // Stats are optional
+      ]);
+      
+      final clinicResponse = results[0];
+      final doctorResponse = results[1];
+      final statsResponse = results[2];
       
       ClinicModel? clinic;
       if (clinicResponse is Map<String, dynamic>) {
@@ -449,9 +467,19 @@ class PatientCubit extends Cubit<PatientState> {
         doctors = doctorResponse.map((e) => DoctorModel.fromJson(e)).toList();
       }
 
+      Map<String, dynamic>? stats;
+      if (statsResponse != null && statsResponse is Map<String, dynamic>) {
+        if (statsResponse['success'] == true && statsResponse['data'] != null) {
+          stats = statsResponse['data'];
+        } else {
+          stats = statsResponse;
+        }
+      }
+
       emit(currentLoadedState.copyWith(
         selectedClinic: clinic,
         doctors: doctors,
+        clinicStats: stats,
         isClinicLoading: false,
       ));
     } on ApiException catch (e) {

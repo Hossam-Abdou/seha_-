@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../features/clinic/presentation/views/update_doctor_schedule_screen.dart';
+import '../../features/clinic/presentation/views/change_clinic_password_screen.dart';
+import '../../features/clinic/presentation/views/edit_clinic_profile_screen.dart';
 import 'package:untitled7/config/routes/routes.dart';
 import '../../data/models/appointment_model.dart';
 
@@ -153,6 +156,17 @@ class RouteGenerator {
           patientId:   args['patientId']?.toString() ?? '',
           patientName: args['patientName']?.toString() ?? '',
         ));
+      case Routes.updateDoctorSchedule:
+        final doctor = settings.arguments as dynamic;
+        return _page(UpdateDoctorScheduleScreen(doctor: doctor));
+
+      case Routes.editClinicProfile:
+        final clinic = settings.arguments as dynamic;
+        return _page(EditClinicProfileScreen(clinic: clinic));
+
+      case Routes.changeClinicPassword:
+        return _page(const ChangeClinicPasswordScreen());
+
       default:
         return _undefinedRoute();
     }

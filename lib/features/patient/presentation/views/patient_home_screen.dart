@@ -8,6 +8,7 @@ import '../../../../core/widgets/app_widgets.dart';
 import 'package:untitled7/generated/assets.dart';
 
 // Cubits and Models
+import '../../../../data/models/appointment_model.dart';
 import '../cubits/patient_cubit.dart';
 
 class PatientHomeScreen extends StatefulWidget {
@@ -82,13 +83,16 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
 
           final loadedState = state as PatientLoaded;
           final profile = loadedState.profile;
-          final specialties = loadedState.specialties ?? [];
-          final clinics = loadedState.clinics ?? [];
+          final specialties = loadedState.specialties;
+          final clinics = loadedState.clinics;
           
-          // The new home API returns pre-filtered upcoming appointments
-          final upcomingAppointment = (loadedState.appointments != null && loadedState.appointments!.isNotEmpty) 
-              ? loadedState.appointments!.first 
-              : null;
+          if (profile == null) {
+            return const Center(child: CircularProgressIndicator(color: AppColors.pPrimary));
+          }
+
+          // Read from the dedicated upcoming field — this is always populated
+          // from getPatientHome() and is never overwritten by fetchAppointments().
+          final upcomingAppointments = loadedState.upcomingAppointments ?? [];
 
           return RefreshIndicator(
             onRefresh: _loadData,
@@ -106,7 +110,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                     child: Row(children: [
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('صباح الخير،', style: GoogleFonts.cairo(fontSize: 13, color: Colors.white70)),
-                        Text('${profile?.name ?? ""} 👋', style: GoogleFonts.cairo(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white)),
+                        Text('${profile.name} 👋', style: GoogleFonts.cairo(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white)),
                       ])),
                       const SizedBox(width: 12),
                       GestureDetector(
@@ -149,96 +153,41 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                   ),
                 ),
 
-                // ── Upcoming appointment banner ──────────────────
-                if (upcomingAppointment != null)
+                // ── Upcoming appointment banners ──────────────────
+                if (upcomingAppointments.isNotEmpty) ...[
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
-                      child: GestureDetector(
-                        onTap: () {
-                          // Pass ID or minimal data to detail screen
-                          Navigator.pushNamed(context, Routes.appointmentDetails, arguments: upcomingAppointment.id);
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                      child: Text('مواعيدك القادمة', style: AppTextStyles.h4),
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: SizedBox(
+                      height: 110,
+                      child: ListView.builder(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        itemCount: upcomingAppointments.length,
+                        itemBuilder: (context, index) {
+                          final appt = upcomingAppointments[index];
+                          return Padding(
+                            padding: const EdgeInsets.only(left: 12),
+                            child: SizedBox(
+                              width: MediaQuery.of(context).size.width * 0.85,
+                              child: _UpcomingApptCard(appt: appt),
+                            ),
+                          );
                         },
-                        child: Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFF0D6E6E), Color(0xFF13C4A3)],
-                              begin: Alignment.centerRight,
-                              end: Alignment.centerLeft,
-                            ),
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          child: Row(children: [
-                            Container(
-                              width: 48, height: 48,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.2),
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: Center(
-                                child: Image.asset(Assets.iconsPatientNavAppointments, width: 22, height: 22),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text('موعدك القادم', style: GoogleFonts.cairo(fontSize: 12, color: Colors.white70)),
-                              Text('${upcomingAppointment.date} • ${upcomingAppointment.visitType ?? "موعد"}',
-                                  style: GoogleFonts.cairo(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
-                              Text('${upcomingAppointment.time}AM • ${upcomingAppointment.doctor?.name ?? "طبيب"}'
-                                  , style: GoogleFonts.cairo(fontSize: 12, color: Colors.white70)),
-                            ])),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.2),
-                                borderRadius: BorderRadius.circular(AppRadius.full),
-                                border: Border.all(color: Colors.white.withOpacity(0.35)),
-                              ),
-                              child: Text('تفاصيل', style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
-                            ),
-                          ]),
-                        ),
                       ),
                     ),
                   ),
-
-                // ── Stats Row ────────────────────────────────────
-                // if (loadedState.stats != null)
-                //   SliverToBoxAdapter(
-                //     child: Padding(
-                //       padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
-                //       child: Row(
-                //         children: [
-                //           _StatItem(
-                //             label: 'القادمة',
-                //             value: loadedState.stats!['upcoming_count']?.toString() ?? '0',
-                //             color: AppColors.pPrimary,
-                //           ),
-                //           const SizedBox(width: 12),
-                //           _StatItem(
-                //             label: 'المكتملة',
-                //             value: loadedState.stats!['completed']?.toString() ?? '0',
-                //             color: AppColors.green,
-                //           ),
-                //           const SizedBox(width: 12),
-                //           _StatItem(
-                //             label: 'الإجمالي',
-                //             value: loadedState.stats!['total']?.toString() ?? '0',
-                //             color: AppColors.amber,
-                //           ),
-                //         ],
-                //       ),
-                //     ),
-                //   ),
+                ],
 
                 // ── Specialties scroll ───────────────────────────
-                if (specialties.isNotEmpty) ...[
+                if (specialties != null && specialties.isNotEmpty) ...[
                   SliverToBoxAdapter(
                     child: SectionRow(
                       title: 'التخصصات',
-                      // actionLabel: 'عرض الكل',
-                      // onAction: () => Navigator.pushNamed(context, Routes.specialtyScreen, arguments: ''),
                     ),
                   ),
                   SliverToBoxAdapter(
@@ -286,7 +235,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                 ],
 
               // ── Nearby clinics ───────────────────────────────
-              if (clinics.isNotEmpty) ...[
+              if (clinics != null && clinics.isNotEmpty) ...[
                 SliverToBoxAdapter(child: SectionRow(title: 'عيادات مقترحة',)),
                 SliverList(
                   delegate: SliverChildBuilderDelegate(
@@ -317,7 +266,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                 ),
               ],
               
-              if (clinics.isEmpty)
+              if (clinics != null && clinics.isEmpty)
                  const SliverToBoxAdapter(
                    child: Padding(
                      padding: EdgeInsets.all(40),
@@ -434,6 +383,93 @@ class _StatItem extends StatelessWidget {
             Text(label, style: AppTextStyles.caption.copyWith(fontSize: 11)),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _UpcomingApptCard extends StatelessWidget {
+  final AppointmentModel appt;
+  const _UpcomingApptCard({required this.appt});
+
+  String _getStatusLabel(String? status) {
+    switch (status?.toLowerCase()) {
+      case 'pending': return 'قيد الانتظار';
+      case 'confirmed': return 'مؤكد';
+      case 'completed': return 'مكتمل';
+      case 'cancelled': return 'ملغي';
+      default: return status ?? 'غير محدد';
+    }
+  }
+
+  Color _getStatusColor(String? status) {
+    switch (status?.toLowerCase()) {
+      case 'pending': return AppColors.amber;
+      case 'confirmed': return AppColors.pPrimary;
+      case 'completed': return AppColors.green;
+      case 'cancelled': return AppColors.red;
+      default: return Colors.white70;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        Navigator.pushNamed(context, Routes.appointmentDetails, arguments: appt.id);
+      },
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFF0D6E6E), Color(0xFF13C4A3)],
+            begin: Alignment.centerRight,
+            end: Alignment.centerLeft,
+          ),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Row(children: [
+          Container(
+            width: 44, height: 44,
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Center(
+              child: Image.asset(Assets.iconsPatientNavAppointments, width: 20, height: 20),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+            Row(
+              children: [
+                Text('${appt.date} • ${appt.visitType ?? "موعد"}',
+                    style: GoogleFonts.cairo(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: _getStatusColor(appt.status).withOpacity(0.3),
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: _getStatusColor(appt.status).withOpacity(0.5)),
+                  ),
+                  child: Text(_getStatusLabel(appt.status), style: GoogleFonts.cairo(fontSize: 9, color: Colors.white, fontWeight: FontWeight.bold)),
+                ),
+              ],
+            ),
+            Text('${appt.time} • ${appt.doctor?.name ?? "طبيب"}', 
+                style: GoogleFonts.cairo(fontSize: 11, color: Colors.white70)),
+          ])),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(AppRadius.full),
+              border: Border.all(color: Colors.white.withOpacity(0.35)),
+            ),
+            child: Text('تفاصيل', style: GoogleFonts.cairo(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
+          ),
+        ]),
       ),
     );
   }

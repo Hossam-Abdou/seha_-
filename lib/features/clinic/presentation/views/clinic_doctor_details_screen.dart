@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/app_colors/app_colors.dart';
+import '../../../../config/routes/routes.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../../data/models/doctor_model.dart';
 import '../../../../data/models/working_hours_model.dart';
@@ -197,6 +198,27 @@ class _ClinicDoctorDetailsScreenState extends State<ClinicDoctorDetailsScreen> {
                         ]),
                       ),
                     
+                    const SizedBox(height: 20),
+                    // ── Edit Schedule Button ─────────────────────────
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: () => Navigator.pushNamed(
+                          context,
+                          Routes.updateDoctorSchedule,
+                          arguments: doctor,
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.cPrimary,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: const StadiumBorder(),
+                          elevation: 0,
+                        ),
+                        icon: const Icon(Icons.edit_calendar_rounded, color: Colors.white, size: 18),
+                        label: const Text('تعديل جدول العمل',
+                            style: TextStyle(fontFamily: 'Cairo', fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
+                      ),
+                    ),
                     const SizedBox(height: 100), // Spacing for bottom
                   ]),
                 ),

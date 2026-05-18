@@ -30,4 +30,7 @@ class ApiConstants {
   static const String appointmentsByDate = '/appointments/by-date';
   static const String patientHome = '/patient-home';
   static const String patientRecords = '/patient-records';
+  static const String changePasswordClinic = '/auth/change-password/clinic';
+  static const String changePasswordPatient = '/auth/change-password/patient';
+  static const String doctorSchedule = '/doctors'; // append /:id/schedule
 }

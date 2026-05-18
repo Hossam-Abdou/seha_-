@@ -6,6 +6,8 @@ import '../../../../config/routes/routes.dart';
 import '../../../../core/app_colors/app_colors.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../auth/presentation/cubits/auth_cubit.dart';
+import '../cubits/clinic_cubit.dart';
+import '../../../../data/models/specialty_model.dart';
 
 class ClinicRegisterScreen extends StatefulWidget {
   const ClinicRegisterScreen({super.key});
@@ -18,19 +20,48 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
   final _phoneCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   final _nameCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
+  final _priceCtrl = TextEditingController();
+  final _aboutCtrl = TextEditingController();
+  final _locationCtrl = TextEditingController();
+  final _locationDetailsCtrl = TextEditingController();
+
+  String? _selectedSpecialtyId;
+  bool _obscurePassword = true;
+  final _locations = ['العاصمة','حولي','الفروانية','الأحمدي','الجهراء','مبارك الكبير'];
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() => context.read<ClinicCubit>().fetchSpecialties());
+  }
 
   @override
   void dispose() {
     _phoneCtrl.dispose();
     _passwordCtrl.dispose();
     _nameCtrl.dispose();
+    _emailCtrl.dispose();
+    _priceCtrl.dispose();
+    _aboutCtrl.dispose();
+    _locationCtrl.dispose();
+    _locationDetailsCtrl.dispose();
     super.dispose();
   }
 
   void _register() {
-    if (_phoneCtrl.text.isEmpty || _passwordCtrl.text.isEmpty || _nameCtrl.text.isEmpty) {
+    if (_phoneCtrl.text.isEmpty || _passwordCtrl.text.isEmpty || _nameCtrl.text.isEmpty ||
+        _emailCtrl.text.isEmpty || _priceCtrl.text.isEmpty || _locationCtrl.text.isEmpty || _selectedSpecialtyId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('الرجاء تعبئة كافة الحقول', style: TextStyle(fontFamily: 'Cairo'))),
+        const SnackBar(content: Text('الرجاء تعبئة كافة الحقول المطلوبة', style: TextStyle(fontFamily: 'Cairo'))),
+      );
+      return;
+    }
+
+    final double? price = double.tryParse(_priceCtrl.text);
+    if (price == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('الرجاء إدخال سعر صحيح', style: TextStyle(fontFamily: 'Cairo'))),
       );
       return;
     }
@@ -39,6 +70,11 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
       phone: _phoneCtrl.text,
       password: _passwordCtrl.text,
       name: _nameCtrl.text,
+      email: _emailCtrl.text,
+      price: price,
+      specialtyId: int.tryParse(_selectedSpecialtyId ?? ''),
+      about: _aboutCtrl.text,
+      location: '${_locationCtrl.text} - ${_locationDetailsCtrl.text}',
     );
   }
 
@@ -72,8 +108,13 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildLabel('اسم العيادة *'),
-                _buildTextField(_nameCtrl, 'أدخل اسم العيادة'),
-                
+                TextFormField(
+                  controller: _nameCtrl,
+                  onTapOutside: (event) => FocusScope.of(context).unfocus(),
+                  decoration: _inputDecoration('أدخل اسم العيادة'),
+                  style: AppTextStyles.body,
+                ),
+
                 _buildLabel('رقم جوال العيادة *'),
                 Row(children: [
                   Container(
@@ -92,19 +133,53 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
                       keyboardType: TextInputType.phone,
                       textDirection: TextDirection.ltr,
                       textAlign: TextAlign.left,
+                      onTapOutside: (event) => FocusScope.of(context).unfocus(),
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(8)],
                       decoration: _inputDecoration('2XXXXXXX'),
                       style: AppTextStyles.body.copyWith(fontSize: 18, letterSpacing: 2),
                     ),
                   ),
                 ]),
-                const SizedBox(height: 16),
+
+                _buildLabel('البريد الإلكتروني *'),
+                _buildTextField(_emailCtrl, 'example@clinic.com', keyboardType: TextInputType.emailAddress),
+
+                _buildLabel('المنطقة *'),
+                _buildLocationDropdown(),
+
+                _buildLabel('التخصص *'),
+                _buildSpecialtyDropdown(),
+
+                _buildLabel('تفاصيل الموقع (اختياري)'),
+                _buildTextField(_locationDetailsCtrl, 'مثال: قطعة 1، شارع 10، مبنى 5'),
+
+                _buildLabel('سعر الكشف (د.ك) *'),
+                _buildTextField(_priceCtrl, 'مثال: 10.000', keyboardType: const TextInputType.numberWithOptions(decimal: true)),
+
+                _buildLabel('نبذة عن العيادة'),
+                TextFormField(
+                  controller: _aboutCtrl,
+                  maxLines: 3,
+                  onTapOutside: (event) => FocusScope.of(context).unfocus(),
+                  decoration: _inputDecoration('اكتب وصفاً مختصراً للعيادة'),
+                  style: AppTextStyles.body,
+                ),
 
                 _buildLabel('كلمة المرور *'),
                 TextFormField(
                   controller: _passwordCtrl,
-                  obscureText: true,
-                  decoration: _inputDecoration('أدخل كلمة المرور'),
+                  obscureText: _obscurePassword,
+                  onTapOutside: (event) => FocusScope.of(context).unfocus(),
+                  decoration: _inputDecoration('أدخل كلمة المرور').copyWith(
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                        color: AppColors.textHint,
+                        size: 20,
+                      ),
+                      onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                    ),
+                  ),
                   style: AppTextStyles.body,
                 ),
                 const SizedBox(height: 32),
@@ -125,11 +200,53 @@ class _ClinicRegisterScreenState extends State<ClinicRegisterScreen> {
     );
   }
 
-  Widget _buildTextField(TextEditingController controller, String hint) {
+  Widget _buildTextField(TextEditingController controller, String hint, {TextInputType? keyboardType}) {
     return TextFormField(
       controller: controller,
+      keyboardType: keyboardType,
+      onTapOutside: (event) => FocusScope.of(context).unfocus(),
       decoration: _inputDecoration(hint),
       style: AppTextStyles.body,
+    );
+  }
+
+  Widget _buildLocationDropdown() {
+    return DropdownButtonFormField<String>(
+      value: _locations.contains(_locationCtrl.text) ? _locationCtrl.text : null,
+      decoration: _inputDecoration('اختر المنطقة'),
+      items: _locations.map((loc) => DropdownMenuItem(
+        value: loc,
+        child: Text(loc, style: AppTextStyles.body.copyWith(color: Colors.black87),),
+      )).toList(),
+      onChanged: (val) {
+        if (val != null) _locationCtrl.text = val;
+      },
+      style: AppTextStyles.body,
+      icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.cPrimary),
+    );
+  }
+
+  Widget _buildSpecialtyDropdown() {
+    return BlocBuilder<ClinicCubit, ClinicState>(
+      builder: (context, state) {
+        final List<SpecialtyModel> specs = (state is ClinicLoaded)
+            ? (state.specialties ?? [])
+            : [];
+
+        return DropdownButtonFormField<String>(
+          value: specs.any((s) => s.id == _selectedSpecialtyId) ? _selectedSpecialtyId : null,
+          decoration: _inputDecoration('اختر التخصص'),
+          items: specs.map((s) => DropdownMenuItem(
+            value: s.id,
+            child: Text(s.name, style: AppTextStyles.body.copyWith(color: Colors.black87),),
+          )).toList(),
+          onChanged: (val) {
+            setState(() => _selectedSpecialtyId = val);
+          },
+          style: AppTextStyles.body,
+          icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.cPrimary),
+        );
+      },
     );
   }
 

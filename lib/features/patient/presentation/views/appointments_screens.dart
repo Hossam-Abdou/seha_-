@@ -168,7 +168,7 @@ class _AppointmentsList extends StatelessWidget {
                 const SizedBox(width: 14),
                 _MetaItem(Assets.iconsTimeClock, a.time),
                 const SizedBox(width: 14),
-                _MetaItem(Assets.iconsLocationPin, 'الكويت'),
+                _MetaItem(Assets.iconsLocationPin, a.clinic?.location??'---'),
               ]),
               const SizedBox(height: 14),
               Row(children: [
@@ -292,8 +292,8 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
           ApptStatus.done => (Assets.iconsCheckmarkDone, AppColors.greenLight),
           ApptStatus.confirmed => (Assets.iconsCheckmarkDone, AppColors.cLight),
           ApptStatus.pending => (Assets.pending, AppColors.amberLight),
-          ApptStatus.waiting => (Assets.iconsBusyUnavailable, const Color(0xFFF3F0FF)),
-          ApptStatus.cancelled => (Assets.iconsBusyUnavailable, AppColors.redLight),
+          ApptStatus.waiting => (Assets.iconsWait, const Color(0xFFF3F0FF)),
+          ApptStatus.cancelled => (Assets.cancel, AppColors.redLight),
         };
 
         return Scaffold(

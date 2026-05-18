@@ -12,6 +12,10 @@ class PatientLoaded extends PatientState {
   final List<ClinicModel>? filteredClinics;
   final List<DoctorModel>? doctors;
   final List<AppointmentModel>? appointments;
+  /// Upcoming appointments fetched specifically from the home API.
+  /// Kept separate from [appointments] so it is never overwritten by
+  /// fetchAppointments() (which fetches all statuses for the Appointments tab).
+  final List<AppointmentModel>? upcomingAppointments;
   final List<MedicalRecordModel>? medicalRecords;
   final PatientModel? profile;
   final ClinicModel? selectedClinic;
@@ -25,12 +29,14 @@ class PatientLoaded extends PatientState {
   final bool? isAppointmentsLoading;
   final bool? isApptDetailLoading;
   final AppointmentModel? selectedAppointment;
+  final Map<String, dynamic>? clinicStats;
 
   PatientLoaded({
     this.specialties,
     this.clinics,
     this.doctors,
     this.appointments,
+    this.upcomingAppointments,
     this.medicalRecords,
     this.profile,
     this.selectedClinic,
@@ -45,6 +51,7 @@ class PatientLoaded extends PatientState {
     this.isAppointmentsLoading,
     this.isApptDetailLoading,
     this.selectedAppointment,
+    this.clinicStats,
   });
 
   PatientLoaded copyWith({
@@ -52,6 +59,7 @@ class PatientLoaded extends PatientState {
     List<ClinicModel>? clinics,
     List<DoctorModel>? doctors,
     List<AppointmentModel>? appointments,
+    List<AppointmentModel>? upcomingAppointments,
     List<MedicalRecordModel>? medicalRecords,
     PatientModel? profile,
     ClinicModel? selectedClinic,
@@ -66,12 +74,14 @@ class PatientLoaded extends PatientState {
     bool? isAppointmentsLoading,
     bool? isApptDetailLoading,
     AppointmentModel? selectedAppointment,
+    Map<String, dynamic>? clinicStats,
   }) {
     return PatientLoaded(
       specialties: specialties ?? this.specialties,
       clinics: clinics ?? this.clinics,
       doctors: doctors ?? this.doctors,
       appointments: appointments ?? this.appointments,
+      upcomingAppointments: upcomingAppointments ?? this.upcomingAppointments,
       medicalRecords: medicalRecords ?? this.medicalRecords,
       profile: profile ?? this.profile,
       selectedClinic: selectedClinic ?? this.selectedClinic,
@@ -86,6 +96,7 @@ class PatientLoaded extends PatientState {
       isAppointmentsLoading: isAppointmentsLoading ?? this.isAppointmentsLoading,
       isApptDetailLoading: isApptDetailLoading ?? this.isApptDetailLoading,
       selectedAppointment: selectedAppointment ?? this.selectedAppointment,
+      clinicStats: clinicStats ?? this.clinicStats,
     );
   }
 }
@@ -99,6 +110,7 @@ class PatientActionSuccess extends PatientLoaded {
           filteredClinics: state.filteredClinics,
           doctors: state.doctors,
           appointments: state.appointments,
+          upcomingAppointments: state.upcomingAppointments,
           medicalRecords: state.medicalRecords,
           profile: state.profile,
           selectedClinic: state.selectedClinic,
@@ -112,6 +124,7 @@ class PatientActionSuccess extends PatientLoaded {
           isAppointmentsLoading: state.isAppointmentsLoading,
           isApptDetailLoading: state.isApptDetailLoading,
           selectedAppointment: state.selectedAppointment,
+          clinicStats: state.clinicStats,
         );
 }
 
@@ -124,6 +137,7 @@ class PatientBookingSuccess extends PatientLoaded {
           filteredClinics: state.filteredClinics,
           doctors: state.doctors,
           appointments: state.appointments,
+          upcomingAppointments: state.upcomingAppointments,
           medicalRecords: state.medicalRecords,
           profile: state.profile,
           selectedClinic: state.selectedClinic,
@@ -137,6 +151,7 @@ class PatientBookingSuccess extends PatientLoaded {
           isAppointmentsLoading: state.isAppointmentsLoading,
           isApptDetailLoading: state.isApptDetailLoading,
           selectedAppointment: state.selectedAppointment,
+          clinicStats: state.clinicStats,
         );
 }
 
@@ -154,6 +169,7 @@ class PatientActionError extends PatientLoaded {
           filteredClinics: state.filteredClinics,
           doctors: state.doctors,
           appointments: state.appointments,
+          upcomingAppointments: state.upcomingAppointments,
           medicalRecords: state.medicalRecords,
           profile: state.profile,
           selectedClinic: state.selectedClinic,
@@ -167,5 +183,6 @@ class PatientActionError extends PatientLoaded {
           isAppointmentsLoading: state.isAppointmentsLoading,
           isApptDetailLoading: state.isApptDetailLoading,
           selectedAppointment: state.selectedAppointment,
+          clinicStats: state.clinicStats,
         );
 }

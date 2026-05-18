@@ -97,6 +97,13 @@ class AuthCubit extends Cubit<AuthState> {
     required String password,
     required String name,
     String code = "965",
+    int? specialtyId,
+    String? email,
+    String? location,
+    String? area,
+    String? addressDetails,
+    double? price,
+    String? about,
   }) async {
     emit(AuthLoading());
     try {
@@ -105,6 +112,13 @@ class AuthCubit extends Cubit<AuthState> {
         password: password,
         name: name,
         code: code,
+        specialtyId: specialtyId,
+        email: email,
+        location: location,
+        area: area,
+        addressDetails: addressDetails,
+        price: price,
+        about: about,
       );
       await loginClinic(phone, password, code: code);
     } on ApiException catch (e) {

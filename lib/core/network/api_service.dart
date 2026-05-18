@@ -35,9 +35,9 @@ class ApiService {
         },
         onError: (DioException e, handler) {
           final customException = ApiException.fromDioException(e);
-          // We can't change the exception type here easily without rejecting it, 
+          // We can't change the exception type here easily without rejecting it,
           // so we wrap it in a throw or let the caller catch the DioException and convert it.
-          // Better approach is to let it pass and catch it in the service methods, 
+          // Better approach is to let it pass and catch it in the service methods,
           // but we can also reject with a custom error if we implement a custom interceptor.
           return handler.reject(
             DioException(
@@ -85,18 +85,18 @@ class ApiService {
     String code = "965",
   }) async {
     final response = await _processRequest(() => _dio.post(
-          ApiConstants.registerPatient,
-          data: {
-            'code': code,
-            'phone': phone,
-            'password': password,
-            'name': name,
-            'email': email,
-            'birth_date': birthDate,
-            'gender': gender,
-            'blood_type': bloodType,
-          },
-        ));
+      ApiConstants.registerPatient,
+      data: {
+        'code': code,
+        'phone': phone,
+        'password': password,
+        'name': name,
+        'email': email,
+        'birth_date': birthDate,
+        'gender': gender,
+        'blood_type': bloodType,
+      },
+    ));
 
     if (response['user_id'] != null) {
       final prefs = await SharedPreferences.getInstance();
@@ -113,13 +113,13 @@ class ApiService {
     String code = "965",
   }) async {
     final response = await _processRequest(() => _dio.post(
-          ApiConstants.loginPatient,
-          data: {
-            'code': code,
-            'phone': phone,
-            'password': password,
-          },
-        ));
+      ApiConstants.loginPatient,
+      data: {
+        'code': code,
+        'phone': phone,
+        'password': password,
+      },
+    ));
 
     // Store token automatically upon successful login
     final prefs = await SharedPreferences.getInstance();
@@ -132,7 +132,7 @@ class ApiService {
     }
     await prefs.setString('role', response['role'] ?? 'patient');
 
-    return response; 
+    return response;
   }
 
   Future<dynamic> getSpecialties() async {
@@ -154,9 +154,9 @@ class ApiService {
     }
 
     final response = await _processRequest(() => _dio.get(
-          ApiConstants.clinics,
-          queryParameters: queryParameters.isNotEmpty ? queryParameters : null,
-        ));
+      ApiConstants.clinics,
+      queryParameters: queryParameters.isNotEmpty ? queryParameters : null,
+    ));
     if (response is Map && response.containsKey('data')) return response['data'];
     return response;
   }
@@ -167,11 +167,35 @@ class ApiService {
     return response;
   }
 
+  // ── POST /doctors ───────────────────────────────────────────
+  Future<Map<String, dynamic>> createDoctor({
+    required String clinicId,
+    required String name,
+    int? specialtyId,
+    String? bio,
+    int? yearsExperience,
+    bool isAvailable = true,
+    Map<String, dynamic>? workingHours,
+  }) async {
+    return await _processRequest(() => _dio.post(
+      ApiConstants.doctors,
+      data: {
+        'clinic_id':   clinicId,
+        'name':        name,
+        if (specialtyId != null)     'specialty_id':    specialtyId,
+        if (bio != null)             'bio':             bio,
+        if (yearsExperience != null) 'years_experience': yearsExperience,
+        'is_available': isAvailable,
+        if (workingHours != null)    'working_hours':   workingHours,
+      },
+    ));
+  }
+
   Future<dynamic> getDoctorsByClinic(String clinicId) async {
     final response = await _processRequest(() => _dio.get(
-          ApiConstants.doctors,
-          queryParameters: {'clinic_id': clinicId},
-        ));
+      ApiConstants.doctors,
+      queryParameters: {'clinic_id': clinicId},
+    ));
     if (response is Map && response.containsKey('data')) return response['data'];
     return response;
   }
@@ -186,16 +210,16 @@ class ApiService {
     String? notes,
   }) async {
     return await _processRequest(() => _dio.post(
-          ApiConstants.appointments,
-          data: {
-            'patient_id': patientId,
-            'clinic_id': clinicId,
-            'doctor_id': doctorId,
-            'date': date,
-            'time': time,
-            if (notes != null) 'notes': notes,
-          },
-        ));
+      ApiConstants.appointments,
+      data: {
+        'patient_id': patientId,
+        'clinic_id': clinicId,
+        'doctor_id': doctorId,
+        'date': date,
+        'time': time,
+        if (notes != null) 'notes': notes,
+      },
+    ));
   }
 
 
@@ -207,18 +231,18 @@ class ApiService {
     }
 
     final response = await _processRequest(() => _dio.get(
-          ApiConstants.appointments,
-          queryParameters: queryParameters,
-        ));
+      ApiConstants.appointments,
+      queryParameters: queryParameters,
+    ));
     if (response is Map && response.containsKey('data')) return response['data'];
     return response;
   }
 
   Future<dynamic> cancelAppointment(String appointmentId) async {
     final response = await _processRequest(() => _dio.put(
-          '${ApiConstants.appointments}/$appointmentId',
-          data: {'status': 'cancelled'},
-        ));
+      '${ApiConstants.appointments}/$appointmentId',
+      data: {'status': 'cancelled'},
+    ));
     if (response is Map && response.containsKey('data')) return response['data'];
     return response;
   }
@@ -245,16 +269,16 @@ class ApiService {
     if (allergies != null) data['allergies'] = allergies;
 
     return await _processRequest(() => _dio.put(
-          '${ApiConstants.patients}/$patientId',
-          data: data,
-        ));
+      '${ApiConstants.patients}/$patientId',
+      data: data,
+    ));
   }
 
   Future<dynamic> getPatientMedicalRecords(String patientId) async {
     final response = await _processRequest(() => _dio.get(
-          ApiConstants.medicalRecords,
-          queryParameters: {'patient_id': patientId},
-        ));
+      ApiConstants.medicalRecords,
+      queryParameters: {'patient_id': patientId},
+    ));
     if (response is Map && response.containsKey('data')) return response['data'];
     return response;
   }
@@ -274,16 +298,30 @@ class ApiService {
     required String password,
     required String name,
     String code = "965",
+    int? specialtyId,
+    String? email,
+    String? location,
+    String? area,
+    String? addressDetails,
+    double? price,
+    String? about,
   }) async {
     final response = await _processRequest(() => _dio.post(
-          ApiConstants.registerClinic,
-          data: {
-            'code': code,
-            'phone': phone,
-            'password': password,
-            'name': name,
-          },
-        ));
+      ApiConstants.registerClinic,
+      data: {
+        'code': code,
+        'phone': phone,
+        'password': password,
+        'name': name,
+        if (specialtyId != null)    'specialty_id':    specialtyId,
+        if (email != null)          'email':           email,
+        if (location != null)       'location':        location,
+        if (area != null)           'area':            area,
+        if (addressDetails != null) 'address_details': addressDetails,
+        if (price != null)          'price':           price,
+        if (about != null)          'about':           about,
+      },
+    ));
 
     if (response['user_id'] != null) {
       final prefs = await SharedPreferences.getInstance();
@@ -300,13 +338,13 @@ class ApiService {
     String code = "965",
   }) async {
     final response = await _processRequest(() => _dio.post(
-          ApiConstants.loginClinic,
-          data: {
-            'code': code,
-            'phone': phone,
-            'password': password,
-          },
-        ));
+      ApiConstants.loginClinic,
+      data: {
+        'code': code,
+        'phone': phone,
+        'password': password,
+      },
+    ));
 
     // Store token automatically upon successful login
     final prefs = await SharedPreferences.getInstance();
@@ -324,28 +362,28 @@ class ApiService {
 
   Future<Map<String, dynamic>> getClinicStats(String clinicId) async {
     return await _processRequest(() => _dio.get(
-          ApiConstants.clinicStats,
-          queryParameters: {'clinic_id': clinicId},
-        ));
+      ApiConstants.clinicStats,
+      queryParameters: {'clinic_id': clinicId},
+    ));
   }
 
   Future<Map<String, dynamic>> getClinicHome(String clinicId) async {
     final response = await _processRequest(() => _dio.get(
-          ApiConstants.clinicHome,
-          queryParameters: {'clinic_id': clinicId},
-        ));
+      ApiConstants.clinicHome,
+      queryParameters: {'clinic_id': clinicId},
+    ));
     if (response is Map && response.containsKey('data')) return response['data'];
     return response;
   }
 
   Future<dynamic> getClinicPatientDetails({required String clinicId, required String patientId}) async {
     final response = await _processRequest(() => _dio.get(
-          ApiConstants.clinicPatient,
-          queryParameters: {
-            'clinic_id': clinicId,
-            'patient_id': patientId,
-          },
-        ));
+      ApiConstants.clinicPatient,
+      queryParameters: {
+        'clinic_id': clinicId,
+        'patient_id': patientId,
+      },
+    ));
     if (response is Map && response.containsKey('data')) return response['data'];
     return response;
   }
@@ -360,9 +398,9 @@ class ApiService {
     }
 
     final response = await _processRequest(() => _dio.get(
-          ApiConstants.appointments,
-          queryParameters: queryParameters,
-        ));
+      ApiConstants.appointments,
+      queryParameters: queryParameters,
+    ));
     if (response is Map && response.containsKey('data')) return response['data'];
     return response;
   }
@@ -372,9 +410,9 @@ class ApiService {
     required String status, // 'confirmed' | 'completed' | 'cancelled'
   }) async {
     final response = await _processRequest(() => _dio.put(
-          '${ApiConstants.appointments}/$appointmentId',
-          data: {'status': status},
-        ));
+      '${ApiConstants.appointments}/$appointmentId',
+      data: {'status': status},
+    ));
     if (response is Map && response.containsKey('data')) return response['data'];
     return response;
   }
@@ -393,26 +431,28 @@ class ApiService {
     required String date,
   }) async {
     return await _processRequest(() => _dio.post(
-          ApiConstants.medicalRecords,
-          data: {
-            'patient_id': patientId,
-            'clinic_id': clinicId,
-            if (appointmentId != null) 'appointment_id': appointmentId,
-            'diagnosis': diagnosis,
-            'medicines': medicines,
-            'procedure': procedure,
-            'notes': notes,
-            'visit_type': visitType,
-            'follow_up': followUp,
-            'fee': fee,
-            'date': date,
-          },
-        ));
+      ApiConstants.medicalRecords,
+      data: {
+        'patient_id': patientId,
+        'clinic_id': clinicId,
+        if (appointmentId != null) 'appointment_id': appointmentId,
+        'diagnosis': diagnosis,
+        'medicines': medicines,
+        'procedure': procedure,
+        'notes': notes,
+        'visit_type': visitType,
+        'follow_up': followUp,
+        'fee': fee,
+        'date': date,
+      },
+    ));
   }
 
   Future<Map<String, dynamic>> updateClinicProfile({
     required String clinicId,
     String? name,
+    String? phone,
+    String? email,
     String? specialty,
     String? location,
     double? price,
@@ -421,6 +461,8 @@ class ApiService {
   }) async {
     final Map<String, dynamic> data = {};
     if (name != null) data['name'] = name;
+    if (phone != null) data['phone'] = phone;
+    if (email != null) data['email'] = email;
     if (specialty != null) data['specialty'] = specialty;
     if (location != null) data['location'] = location;
     if (price != null) data['price'] = price;
@@ -428,9 +470,9 @@ class ApiService {
     if (about != null) data['about'] = about;
 
     return await _processRequest(() => _dio.put(
-          '${ApiConstants.clinics}/$clinicId',
-          data: data,
-        ));
+      '${ApiConstants.clinics}/$clinicId',
+      data: data,
+    ));
   }
 
   Future<dynamic> getDoctorSlots({
@@ -438,45 +480,48 @@ class ApiService {
     required String date,
   }) async {
     final response = await _processRequest(() => _dio.get(
-          ApiConstants.slots,
-          queryParameters: {
-            'doctor_id': doctorId,
-            'date': date,
-          },
-        ));
+      ApiConstants.slots,
+      queryParameters: {
+        'doctor_id': doctorId,
+        'date': date,
+      },
+    ));
     if (response is Map && response.containsKey('data')) return response['data'];
     return response;
   }
-  
+
   Future<dynamic> getAppointmentsByDate({
     required String clinicId,
     required String date,
   }) async {
     final response = await _processRequest(() => _dio.get(
-          ApiConstants.appointmentsByDate,
-          queryParameters: {
-            'clinic_id': clinicId,
-            'date': date,
-          },
-        ));
+      ApiConstants.appointmentsByDate,
+      queryParameters: {
+        'clinic_id': clinicId,
+        'date': date,
+      },
+    ));
     if (response is Map && response.containsKey('data')) return response['data'];
     return response;
   }
 
   Future<dynamic> getPatientHome(String patientId) async {
     final response = await _processRequest(() => _dio.get(
-          ApiConstants.patientHome,
-          queryParameters: {'patient_id': patientId},
-        ));
+      ApiConstants.patientHome,
+      queryParameters: {
+        'patient_id': patientId,
+        'upcoming': true,
+      },
+    ));
     if (response is Map && response.containsKey('data')) return response['data'];
     return response;
   }
 
   Future<dynamic> getPatientRecords(String patientId) async {
     final response = await _processRequest(() => _dio.get(
-          ApiConstants.medicalRecords,
-          queryParameters: {'patient_id': patientId},
-        ));
+      ApiConstants.medicalRecords,
+      queryParameters: {'patient_id': patientId},
+    ));
     if (response is Map && response.containsKey('data')) return response['data'];
     return response;
   }
@@ -493,6 +538,38 @@ class ApiService {
     final response = await _processRequest(() => _dio.get('${ApiConstants.appointments}/$appointmentId'));
     if (response is Map && response.containsKey('data')) return response['data'];
     return response;
+  }
+
+  // ── UPDATE DOCTOR SCHEDULE ─────────────────────────────
+  // PUT /doctors/:id/schedule — partial update supported
+  Future<Map<String, dynamic>> updateDoctorSchedule({
+    required String doctorId,
+    required Map<String, dynamic> workingHours,
+    List<String>? offDays,
+    int? appointmentDuration,
+  }) async {
+    final Map<String, dynamic> data = {'working_hours': workingHours};
+    if (offDays != null) data['off_days'] = offDays;
+    if (appointmentDuration != null) data['appointment_duration'] = appointmentDuration;
+    return await _processRequest(() => _dio.put(
+      '${ApiConstants.doctors}/$doctorId/schedule',
+      data: data,
+    ));
+  }
+
+  // ── CHANGE CLINIC PASSWORD ───────────────────────────────
+  // POST /auth/change-password/clinic
+  Future<Map<String, dynamic>> changeClinicPassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    return await _processRequest(() => _dio.post(
+      ApiConstants.changePasswordClinic,
+      data: {
+        'current_password': currentPassword,
+        'new_password': newPassword,
+      },
+    ));
   }
 
   // Logout method helper

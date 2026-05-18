@@ -112,7 +112,10 @@ class _ClinicDetailsScreenState extends State<ClinicDetailsScreen> {
                         ),
                       ),
                       const SizedBox(width: 14),
-                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
                         Text(clinic?.name ?? 'جاري التحميل...', style: GoogleFonts.cairo(fontSize: 19, fontWeight: FontWeight.w800, color: Colors.white)),
                         Text('${clinic?.specialty?.name ?? "--"} • ${clinic?.location ?? "السالمية، الكويت"}', style: GoogleFonts.cairo(fontSize: 13, color: Colors.white70)),
                         const SizedBox(height: 4),
@@ -131,18 +134,45 @@ class _ClinicDetailsScreenState extends State<ClinicDetailsScreen> {
                     padding: EdgeInsets.zero,
                     shadows: AppColors.cardShadowLg,
                     child: Row(children: [
-                      _Stat('${doctors.length}', 'أطباء'),
+                      _Stat(
+                        '${loadedState.clinicStats?['doctors_count'] ?? doctors.length}', 
+                        'أطباء',
+                      ),
                       Container(width: 1, height: 40, color: AppColors.border),
-                      _Stat('128', 'مريض'),
+                      _Stat(
+                        '${loadedState.clinicStats?['total_patients'] ?? "0"}', 
+                        'مريض',
+                      ),
                       Container(width: 1, height: 40, color: AppColors.border),
-                      _Stat('8', 'سنوات'),
+                      _Stat(
+                        '${loadedState.clinicStats?['total_appointments'] ?? "0"}', 
+                        'موعد',
+                      ),
                     ]),
                   ),
                 ),
               ),
 
-              // ── Doctor picker ─────────────────────────────────
-              if (doctors.isNotEmpty) ...[
+              // ── Doctor picker, Date Picker, Time Slots, Book Button ──────────────────
+              if (doctors.isEmpty)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const SizedBox(height: 40),
+                        Icon(Icons.person_off_rounded, size: 80, color: AppColors.textHint.withOpacity(0.3)),
+                        const SizedBox(height: 16),
+                        Text('لا يوجد أطباء متاحون في هذه العيادة حالياً', 
+                          style: GoogleFonts.cairo(fontSize: 16, color: AppColors.textHint, fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 40),
+                      ],
+                    ),
+                  ),
+                )
+              else ...[
+                // ── Doctor picker ─────────────────────────────────
                 SliverToBoxAdapter(child: SectionRow(title: 'اختر الطبيب')),
                 SliverToBoxAdapter(
                   child: SizedBox(
@@ -205,164 +235,166 @@ class _ClinicDetailsScreenState extends State<ClinicDetailsScreen> {
                     ),
                   ),
                 ),
-              ],
 
-              // ── Date Picker ──────────────────────────
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'اختر التاريخ',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.text, fontFamily: 'Cairo'),
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        height: 70,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: 14, // Show 14 days
-                          separatorBuilder: (_, __) => const SizedBox(width: 10),
-                          itemBuilder: (_, i) {
-                            final date = DateTime.now().add(Duration(days: i));
-                            final isSelected = date.year == _selectedDate.year &&
-                                               date.month == _selectedDate.month &&
-                                               date.day == _selectedDate.day;
-                            
-                            final dayName = _getDayName(date.weekday);
-                            
-                            return GestureDetector(
-                              onTap: () {
-                                setState(() {
-                                  _selectedDate = date;
-                                  _selectedTime = null;
-                                });
-                                _fetchSlots(doctors[_selectedDoc].id);
-                              },
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 200),
-                                width: 55,
-                                decoration: BoxDecoration(
-                                  color: isSelected ? AppColors.pPrimary : AppColors.white,
-                                  borderRadius: BorderRadius.circular(15),
-                                  border: Border.all(color: isSelected ? AppColors.pPrimary : AppColors.border),
-                                ),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(dayName, style: TextStyle(fontSize: 10, color: isSelected ? Colors.white70 : AppColors.textSub, fontFamily: 'Cairo')),
-                                    Text("${date.day}", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isSelected ? Colors.white : AppColors.text, fontFamily: 'Cairo')),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // ── Available time slots ──────────────────────────
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'الأوقات المتاحة',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.text, fontFamily: 'Cairo'),
-                      ),
-                      if (loadedState.isSlotsLoading ?? false)
-                        const SizedBox(width: 16, height: 16, child: Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.pPrimary))),
-                    ],
-                  ),
-                ),
-              ),
-              
-              if (!(loadedState.isSlotsLoading ?? false) && (loadedState.availableSlots == null || loadedState.availableSlots!.isEmpty))
-                const SliverToBoxAdapter(
+                // ── Date Picker ──────────────────────────
+                SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsets.all(40),
-                    child: Center(child: Text('لا توجد مواعيد متاحة في هذا اليوم', style: TextStyle(fontFamily: 'Cairo', color: AppColors.textHint))),
-                  ),
-                )
-              else
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  sliver: SliverGrid(
-                    delegate: SliverChildBuilderDelegate(
-                      (_, i) {
-                        final slots = loadedState.availableSlots ?? [];
-                        final isSelected = _selectedTime == i;
-                        return GestureDetector(
-                          onTap: () => setState(() => _selectedTime = i),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 150),
-                            decoration: BoxDecoration(
-                              color: isSelected ? AppColors.pPrimary : AppColors.white,
-                              borderRadius: BorderRadius.circular(AppRadius.sm),
-                              border: Border.all(
-                                color: isSelected ? AppColors.pPrimary : AppColors.border,
-                                width: 1.5,
-                              ),
-                            ),
-                            child: Center(
-                              child: Text(
-                                slots[i],
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  fontFamily: 'Cairo',
-                                  color: isSelected ? Colors.white : AppColors.text,
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'اختر التاريخ',
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.text, fontFamily: 'Cairo'),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          height: 70,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: 14, // Show 14 days
+                            separatorBuilder: (_, __) => const SizedBox(width: 10),
+                            itemBuilder: (_, i) {
+                              final date = DateTime.now().add(Duration(days: i));
+                              final isSelected = date.year == _selectedDate.year &&
+                                                 date.month == _selectedDate.month &&
+                                                 date.day == _selectedDate.day;
+                              
+                              final dayName = _getDayName(date.weekday);
+                              
+                              return GestureDetector(
+                                onTap: () {
+                                  setState(() {
+                                    _selectedDate = date;
+                                    _selectedTime = null;
+                                  });
+                                  if (doctors.isNotEmpty) {
+                                    _fetchSlots(doctors[_selectedDoc].id);
+                                  }
+                                },
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 200),
+                                  width: 55,
+                                  decoration: BoxDecoration(
+                                    color: isSelected ? AppColors.pPrimary : AppColors.white,
+                                    borderRadius: BorderRadius.circular(15),
+                                    border: Border.all(color: isSelected ? AppColors.pPrimary : AppColors.border),
+                                  ),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(dayName, style: TextStyle(fontSize: 10, color: isSelected ? Colors.white70 : AppColors.textSub, fontFamily: 'Cairo')),
+                                      Text("${date.day}", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isSelected ? Colors.white : AppColors.text, fontFamily: 'Cairo')),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            ),
+                              );
+                            },
                           ),
-                        );
-                      },
-                      childCount: (loadedState.availableSlots ?? []).length,
-                    ),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 3,
-                      childAspectRatio: 2.4,
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 10,
+                        ),
+                      ],
                     ),
                   ),
                 ),
 
-              // ── Book button ───────────────────────────────────
-              SliverPadding(
-                padding: const EdgeInsets.all(20),
-                sliver: SliverToBoxAdapter(
-                  child: AppButton(
-                    label: 'تأكيد الاختيار وتابع',
-                    onTap: _selectedTime == null || loadedState.availableSlots == null
-                        ? null
-                        : () {
-                            if (doctors.isNotEmpty) {
-                               final dateStr = "${_selectedDate.year}-${_selectedDate.month.toString().padLeft(2, '0')}-${_selectedDate.day.toString().padLeft(2, '0')}";
-                               Navigator.pushNamed(
-                                 context, 
-                                 Routes.bookAppointment, 
-                                 arguments: {
-                                   'clinicId': widget.clinicId,
-                                   'doctorId': doctors[_selectedDoc].id,
-                                   'date': dateStr,
-                                   'time': loadedState.availableSlots![_selectedTime!],
-                                 },
-                               );
-                            }
-                        },
-                    bg: _selectedTime != null ? AppColors.pPrimary : AppColors.textHint.withOpacity(0.5),
+                // ── Available time slots ──────────────────────────
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'الأوقات المتاحة',
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.text, fontFamily: 'Cairo'),
+                        ),
+                        if (loadedState.isSlotsLoading ?? false)
+                          const SizedBox(width: 16, height: 16, child: Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.pPrimary))),
+                      ],
+                    ),
                   ),
                 ),
-              ),
+                
+                if (!(loadedState.isSlotsLoading ?? false) && (loadedState.availableSlots == null || loadedState.availableSlots!.isEmpty))
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.all(40),
+                      child: Center(child: Text('لا توجد مواعيد متاحة في هذا اليوم', style: TextStyle(fontFamily: 'Cairo', color: AppColors.textHint))),
+                    ),
+                  )
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    sliver: SliverGrid(
+                      delegate: SliverChildBuilderDelegate(
+                        (_, i) {
+                          final slots = loadedState.availableSlots ?? [];
+                          final isSelected = _selectedTime == i;
+                          return GestureDetector(
+                            onTap: () => setState(() => _selectedTime = i),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 150),
+                              decoration: BoxDecoration(
+                                color: isSelected ? AppColors.pPrimary : AppColors.white,
+                                borderRadius: BorderRadius.circular(AppRadius.sm),
+                                border: Border.all(
+                                  color: isSelected ? AppColors.pPrimary : AppColors.border,
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  slots[i],
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    fontFamily: 'Cairo',
+                                    color: isSelected ? Colors.white : AppColors.text,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                        childCount: (loadedState.availableSlots ?? []).length,
+                      ),
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 3,
+                        childAspectRatio: 2.4,
+                        crossAxisSpacing: 10,
+                        mainAxisSpacing: 10,
+                      ),
+                    ),
+                  ),
+
+                // ── Book button ───────────────────────────────────
+                SliverPadding(
+                  padding: const EdgeInsets.all(20),
+                  sliver: SliverToBoxAdapter(
+                    child: AppButton(
+                      label: 'تأكيد الاختيار وتابع',
+                      onTap: _selectedTime == null || loadedState.availableSlots == null
+                          ? null
+                          : () {
+                              if (doctors.isNotEmpty) {
+                                 final dateStr = "${_selectedDate.year}-${_selectedDate.month.toString().padLeft(2, '0')}-${_selectedDate.day.toString().padLeft(2, '0')}";
+                                 Navigator.pushNamed(
+                                   context, 
+                                   Routes.bookAppointment, 
+                                   arguments: {
+                                     'clinicId': widget.clinicId,
+                                     'doctorId': doctors[_selectedDoc].id,
+                                     'date': dateStr,
+                                     'time': loadedState.availableSlots![_selectedTime!],
+                                   },
+                                 );
+                              }
+                          },
+                      bg: _selectedTime != null ? AppColors.pPrimary : AppColors.textHint.withOpacity(0.5),
+                    ),
+                  ),
+                ),
+              ],
             ],
           );
         },
