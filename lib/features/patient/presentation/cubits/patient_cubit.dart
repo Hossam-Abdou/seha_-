@@ -46,9 +46,9 @@ class PatientCubit extends Cubit<PatientState> {
     }).toList();
   }
 
-  Future<void> fetchHomeData(String patientId) async {
-    emit(PatientLoading());
-    print('PatientCubit: Starting parallel fetchHomeData for $patientId');
+  Future<void> fetchHomeData(String patientId, {bool silent = false}) async {
+    if (!silent) emit(PatientLoading());
+    print('PatientCubit: Starting parallel fetchHomeData for $patientId (silent: $silent)');
 
     PatientModel? profile;
     Map<String, dynamic>? stats;
@@ -118,12 +118,10 @@ class PatientCubit extends Cubit<PatientState> {
       if (profile == null && (specialties == null || specialties.isEmpty) && (clinics == null || clinics.isEmpty)) {
         emit(PatientError("فشل في تحميل بيانات الصفحة الرئيسية. الأخطاء: $errorLog"));
       } else {
-        emit(PatientLoaded(
+        final current = _getCurrentData();
+        emit(current.copyWith(
           profile: profile,
           stats: stats,
-          // Store home-API upcoming appointments in dedicated field so that
-          // fetchAppointments() (called by the Appointments tab) never
-          // overwrites them in the shared `appointments` list.
           upcomingAppointments: upcomingAppointments ?? [],
           specialties: specialties,
           clinics: clinics,
@@ -293,11 +291,19 @@ class PatientCubit extends Cubit<PatientState> {
         emit(_getCurrentData().copyWith(appointments: updatedList, isAppointmentsLoading: false));
       }
 
-      // Re-fetch to be sure
+      // Re-fetch everything to be sure (Appointments + Home Data)
       final profile = current.profile;
       if (profile != null) {
-        await fetchAppointments(profile.id);
+        await Future.wait([
+          fetchAppointments(profile.id),
+          fetchHomeData(profile.id, silent: true),
+        ]);
       }
+
+      emit(PatientActionSuccess(
+        status == 'cancelled' ? 'تم إلغاء الموعد بنجاح' : 'تم تحديث حالة الموعد بنجاح', 
+        _getCurrentData()
+      ));
       
     } on ApiException catch (e) {
       emit(current.copyWith(isAppointmentsLoading: false));

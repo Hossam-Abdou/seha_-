@@ -443,8 +443,11 @@ class _UpcomingApptCard extends StatelessWidget {
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
             Row(
               children: [
-                Text('${appt.date} • ${appt.visitType ?? "موعد"}',
-                    style: GoogleFonts.cairo(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                Expanded(
+                  child: Text('${appt.date} • ${appt.visitType ?? "موعد"}',
+                      style: GoogleFonts.cairo(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white),
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
                 const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -458,7 +461,8 @@ class _UpcomingApptCard extends StatelessWidget {
               ],
             ),
             Text('${appt.time} • ${appt.doctor?.name ?? "طبيب"}', 
-                style: GoogleFonts.cairo(fontSize: 11, color: Colors.white70)),
+                style: GoogleFonts.cairo(fontSize: 11, color: Colors.white70),
+                maxLines: 1, overflow: TextOverflow.ellipsis),
           ])),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),

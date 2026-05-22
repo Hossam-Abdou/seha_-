@@ -255,8 +255,14 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
     return BlocConsumer<PatientCubit, PatientState>(
       listener: (context, state) {
         if (state is PatientActionSuccess) {
-          _loadDetails(forceRefresh: true);
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(state.message)));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(state.message), backgroundColor: AppColors.pPrimary),
+          );
+          if (state.message.contains('إلغاء')) {
+            Navigator.pop(context);
+          } else {
+            _loadDetails(forceRefresh: true);
+          }
         }
       },
       builder: (context, state) {
@@ -292,7 +298,7 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
           ApptStatus.done => (Assets.iconsCheckmarkDone, AppColors.greenLight),
           ApptStatus.confirmed => (Assets.iconsCheckmarkDone, AppColors.cLight),
           ApptStatus.pending => (Assets.pending, AppColors.amberLight),
-          ApptStatus.waiting => (Assets.iconsWait, const Color(0xFFF3F0FF)),
+          ApptStatus.waiting => (Assets.iconsWait,  Colors.transparent),
           ApptStatus.cancelled => (Assets.cancel, AppColors.redLight),
         };
 
@@ -328,9 +334,12 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
                           ),
                         ),
                         const SizedBox(width: 14),
-                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Expanded(
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
                           Text(appointment.clinic?.name ?? 'العيادة الطبية', style: GoogleFonts.cairo(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)),
-                          Text('${doctor?.specialty?.name ?? clinic?.specialty?.name ?? ""} • الكويت', style: GoogleFonts.cairo(fontSize: 13, color: Colors.white70)),
+                          Text('${doctor?.specialty?.name ?? clinic?.specialty?.name ?? ""} • ${appointment.clinic?.location}', style: GoogleFonts.cairo(fontSize: 13, color: Colors.white70)),
                         ])),
                       ]),
                     ]),
@@ -408,12 +417,12 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('تفاصيل الدفع', style: AppTextStyles.label),
                         const SizedBox(height: 14),
-                        InfoRow(icon: Icons.credit_card_rounded,  iconBg: AppColors.pLight,   label: 'رسوم الضمان',value: '5.000 د.ك'),
+                        InfoRow(icon: Icons.credit_card_rounded,  iconBg: AppColors.pLight,   label: 'رسوم الضمان',value: appointment.clinic?.price != null ? '${appointment.clinic!.price!.toStringAsFixed(3)} د.ك' : '— د.ك'),
                         InfoRow(icon: Icons.tag_rounded,           iconBg: AppColors.pLight,   label: 'رقم الحجز', value: appointment.bookingRef ?? '#MW-2026-0847'),
-                        InfoRow(icon: Icons.check_circle_rounded,  iconBg: AppColors.greenLight,label: 'الدفع',     value: 'تم الدفع ✓', isLast: true),
+                        // InfoRow(icon: Icons.check_circle_rounded,  iconBg: AppColors.greenLight,label: 'الدفع',     value: 'تم الدفع ✓', isLast: true),
                       ]),
                     ),
-                  ),
+                  ), 
                 ),
 
                 // ── Cancellation policy ───────────────────────────
@@ -445,7 +454,29 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
                         label: '❌ إلغاء الموعد', 
                         bg: AppColors.redLight, 
                         textColor: AppColors.red,
-                        onTap: () => context.read<PatientCubit>().updateAppointmentStatus(appointment.id, 'cancelled'),
+                        onTap: () {
+                          showDialog(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              title: Text('إلغاء الموعد', style: AppTextStyles.h4, textAlign: TextAlign.right),
+                              content: Text('هل أنت متأكد من رغبتك في إلغاء هذا الموعد؟', style: AppTextStyles.body, textAlign: TextAlign.right),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(ctx),
+                                  child: Text('تراجع', style: AppTextStyles.label.copyWith(color: AppColors.textSub)),
+                                ),
+                                AppButton(
+                                  label: 'تأكيد الإلغاء',
+                                  bg: AppColors.red,
+                                  onTap: () {
+                                    Navigator.pop(ctx);
+                                    context.read<PatientCubit>().updateAppointmentStatus(appointment.id, 'cancelled');
+                                  },
+                                ),
+                              ],
+                            ),
+                          );
+                        },
                       ),
                     ),
                   ),

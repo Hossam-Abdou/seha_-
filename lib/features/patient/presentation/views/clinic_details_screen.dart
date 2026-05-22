@@ -176,7 +176,7 @@ class _ClinicDetailsScreenState extends State<ClinicDetailsScreen> {
                 SliverToBoxAdapter(child: SectionRow(title: 'اختر الطبيب')),
                 SliverToBoxAdapter(
                   child: SizedBox(
-                    height: MediaQuery.sizeOf(context).height * 0.2,
+                    height: MediaQuery.sizeOf(context).height * 0.23,
                     child: ListView.builder(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -195,8 +195,9 @@ class _ClinicDetailsScreenState extends State<ClinicDetailsScreen> {
                           },
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 200),
+                            width: 124,
                             margin: const EdgeInsets.only(left: 12, bottom: 4),
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
                             decoration: BoxDecoration(
                               color: isActive ? AppColors.pLight : AppColors.white,
                               borderRadius: BorderRadius.circular(18),
@@ -211,8 +212,12 @@ class _ClinicDetailsScreenState extends State<ClinicDetailsScreen> {
                                 ),
                               ),
                               const SizedBox(height: 8),
-                              Text(doc.name, style: AppTextStyles.label.copyWith(color: AppColors.text, fontSize: 12, fontWeight: FontWeight.w700)),
-                              Text(doc.specialty?.name ?? 'طبيب', style: AppTextStyles.label.copyWith(fontSize: 10)),
+                              Text(doc.name, 
+                                style: AppTextStyles.label.copyWith(color: AppColors.text, fontSize: 12, fontWeight: FontWeight.w700),
+                                maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
+                              Text(doc.specialty?.name ?? 'طبيب', 
+                                style: AppTextStyles.label.copyWith(fontSize: 10),
+                                maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
                               const SizedBox(height: 4),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),

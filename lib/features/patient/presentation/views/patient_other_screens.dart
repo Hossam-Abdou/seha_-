@@ -38,11 +38,6 @@ class _PatientSearchScreenState extends State<PatientSearchScreen> {
     (Assets.iconsInternalMedicine,   'داخلية'),
   ];
 
-  static const _recent = [
-    (Assets.iconsClinicHospital,  'عيادة الشفاء التخصصية', 'أسنان • السالمية', 'recent-1', false),
-    (Assets.iconsDentalDentistry, 'أسنان',                 'تخصص',             'أسنان',    true),
-    (Assets.iconsHeartCardiology, 'مركز الخليج للقلب',     'قلب • حولي',       'recent-2', false),
-  ];
 
   @override
   void initState() {
@@ -107,7 +102,7 @@ class _PatientSearchScreenState extends State<PatientSearchScreen> {
         // ── Specialties grid (4×3) ────────────────────────
         SliverToBoxAdapter(child: SectionRow(title: 'التخصصات')),
         SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           sliver: SliverGrid(
             delegate: SliverChildBuilderDelegate(
               (_, i) {
@@ -115,11 +110,24 @@ class _PatientSearchScreenState extends State<PatientSearchScreen> {
                 return GestureDetector(
                   onTap: () => Navigator.pushNamed(context, Routes.specialtyScreen, arguments: name),
                   child: AppCard(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Image.asset(iconPath, width: 28, height: 28),
+                      Image.asset(iconPath, width: 26, height: 26),
                       const SizedBox(height: 6),
-                      Text(name, style: AppTextStyles.label.copyWith(color: AppColors.textSub, fontSize: 11)),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                          child: Text(
+                            name,
+                            style: AppTextStyles.label.copyWith(
+                              color: AppColors.textSub,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
                     ]),
                   ),
                 );
@@ -127,80 +135,15 @@ class _PatientSearchScreenState extends State<PatientSearchScreen> {
               childCount: _specs.length,
             ),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 4, childAspectRatio: 1, crossAxisSpacing: 10, mainAxisSpacing: 10,
+              crossAxisCount: 4, childAspectRatio: 0.85, crossAxisSpacing: 10, mainAxisSpacing: 10,
             ),
           ),
         ),
-
-        // ── Recent searches ───────────────────────────────
-        SliverToBoxAdapter(child: SectionRow(title: 'عمليات البحث الأخيرة')),
-        SliverList(delegate: SliverChildListDelegate(
-          _recent.map((r) => _RecentItem(
-            iconPath: r.$1, name: r.$2, sub: r.$3,
-            onTap: r.$5
-                ? () => Navigator.pushNamed(context, Routes.specialtyScreen, arguments: r.$4)
-                : () => Navigator.pushNamed(context, Routes.clinicDetails, arguments: r.$4),
-          )).toList(),
-        )),
-
-        // ── Featured clinics ──────────────────────────────
-        SliverToBoxAdapter(child: SectionRow(title: 'عيادات مميزة')),
-        SliverList(delegate: SliverChildListDelegate([
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-            child: ClinicCard(
-              emoji: '🏥', emojiBg: AppColors.pLight,
-              name: 'عيادة الشفاء التخصصية', spec: 'أسنان • السالمية',
-              rating: 4.8, distance: '1.2 كم', duration: '15 د', availableToday: true,
-              onTap: () => Navigator.pushNamed(context, Routes.clinicDetails, arguments: 'search-1'),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-            child: ClinicCard(
-              emoji: '🫀', emojiBg: AppColors.cLight,
-              name: 'مركز الخليج للقلب', spec: 'قلب • حولي',
-              rating: 4.9, distance: '3.5 كم', duration: '30 د', availableToday: true,
-              onTap: () => Navigator.pushNamed(context, Routes.clinicDetails, arguments: 'search-2'),
-            ),
-          ),
-        ])),
       ]),
     );
   }
 }
 
-class _RecentItem extends StatelessWidget {
-  final String iconPath, name, sub;
-  final VoidCallback? onTap;
-  const _RecentItem({required this.iconPath, required this.name, required this.sub, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
-        child: Row(children: [
-          Container(
-            width: 42, height: 42,
-            decoration: BoxDecoration(color: AppColors.pLight, borderRadius: BorderRadius.circular(12)),
-            child: Center(
-              child: Image.asset(iconPath, width: 22, height: 22),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(name, style: AppTextStyles.bodyMd),
-            Text(sub, style: AppTextStyles.caption),
-          ]),
-          const Spacer(),
-          const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textHint),
-        ]),
-      ),
-    );
-  }
-}
 
 // ═══════════════════════════════════════════════════════════════════
 // NOTIFICATIONS SCREEN
@@ -473,18 +416,6 @@ class _ToggleState extends State<_Toggle> {
 //   }
 // }
 
-class _HealthStat extends StatelessWidget {
-  final String label, value;
-  const _HealthStat(this.label, this.value);
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(child: Column(children: [
-      Text(label, style: AppTextStyles.label.copyWith(color: Colors.white70, fontSize: 11)),
-      const SizedBox(height: 3),
-      Text(value, style: GoogleFonts.cairo(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
-    ]));
-  }
-}
 
 // ═══════════════════════════════════════════════════════════════════
 // PATIENT PROFILE EDIT SCREEN
@@ -514,8 +445,8 @@ class _PatientProfileEditScreenState extends State<PatientProfileEditScreen> {
     if (state is PatientLoaded && state.profile != null) {
       final p = state.profile!;
       _patientId = p.id;
-      _nameCtrl.text = p.name ?? '';
-      _phoneCtrl.text = p.phone ?? '';
+      _nameCtrl.text = p.name;
+      _phoneCtrl.text = p.phone;
       _birthDateCtrl.text = p.birthDate ?? '';
       _bloodTypeCtrl.text = p.bloodType ?? '';
       _allergiesCtrl.text = p.allergies ?? '';

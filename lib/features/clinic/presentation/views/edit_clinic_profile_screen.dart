@@ -246,84 +246,84 @@ class _EditClinicProfileScreenState extends State<EditClinicProfileScreen> {
                   const SizedBox(height: 16),
 
                   // Availability card
-                  _SectionLabel('الحالة'),
-                  AppCard(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    child: Row(children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: _isAvailable
-                              ? AppColors.greenLight
-                              : AppColors.bg,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(
-                          _isAvailable
-                              ? Icons.check_circle_outline_rounded
-                              : Icons.pause_circle_outline_rounded,
-                          color: _isAvailable
-                              ? AppColors.green
-                              : AppColors.textHint,
-                          size: 22,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text('قبول المواعيد',
-                                  style: TextStyle(
-                                      fontFamily: 'Cairo',
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.text)),
-                              Text(
-                                _isAvailable
-                                    ? 'العيادة تقبل حجوزات جديدة'
-                                    : 'العيادة موقوفة مؤقتاً',
-                                style: TextStyle(
-                                    fontFamily: 'Cairo',
-                                    fontSize: 12,
-                                    color: _isAvailable
-                                        ? AppColors.green
-                                        : AppColors.textHint),
-                              ),
-                            ]),
-                      ),
-                      // Toggle
-                      GestureDetector(
-                        onTap: () =>
-                            setState(() => _isAvailable = !_isAvailable),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 220),
-                          width: 48,
-                          height: 26,
-                          decoration: BoxDecoration(
-                            color: _isAvailable
-                                ? AppColors.green
-                                : AppColors.border,
-                            borderRadius: BorderRadius.circular(13),
-                          ),
-                          child: AnimatedAlign(
-                            duration: const Duration(milliseconds: 220),
-                            alignment: _isAvailable
-                                ? Alignment.centerRight
-                                : Alignment.centerLeft,
-                            child: Container(
-                              margin: const EdgeInsets.all(3),
-                              width: 20,
-                              height: 20,
-                              decoration: const BoxDecoration(
-                                  color: Colors.white, shape: BoxShape.circle),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ]),
-                  ),
+                  // _SectionLabel('الحالة'),
+                  // AppCard(
+                  //   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  //   child: Row(children: [
+                  //     Container(
+                  //       width: 40,
+                  //       height: 40,
+                  //       decoration: BoxDecoration(
+                  //         color: _isAvailable
+                  //             ? AppColors.greenLight
+                  //             : AppColors.bg,
+                  //         borderRadius: BorderRadius.circular(12),
+                  //       ),
+                  //       child: Icon(
+                  //         _isAvailable
+                  //             ? Icons.check_circle_outline_rounded
+                  //             : Icons.pause_circle_outline_rounded,
+                  //         color: _isAvailable
+                  //             ? AppColors.green
+                  //             : AppColors.textHint,
+                  //         size: 22,
+                  //       ),
+                  //     ),
+                  //     const SizedBox(width: 14),
+                  //     Expanded(
+                  //       child: Column(
+                  //           crossAxisAlignment: CrossAxisAlignment.start,
+                  //           children: [
+                  //             const Text('قبول المواعيد',
+                  //                 style: TextStyle(
+                  //                     fontFamily: 'Cairo',
+                  //                     fontSize: 14,
+                  //                     fontWeight: FontWeight.w700,
+                  //                     color: AppColors.text)),
+                  //             Text(
+                  //               _isAvailable
+                  //                   ? 'العيادة تقبل حجوزات جديدة'
+                  //                   : 'العيادة موقوفة مؤقتاً',
+                  //               style: TextStyle(
+                  //                   fontFamily: 'Cairo',
+                  //                   fontSize: 12,
+                  //                   color: _isAvailable
+                  //                       ? AppColors.green
+                  //                       : AppColors.textHint),
+                  //             ),
+                  //           ]),
+                  //     ),
+                  //     // Toggle
+                  //     GestureDetector(
+                  //       onTap: () =>
+                  //           setState(() => _isAvailable = !_isAvailable),
+                  //       child: AnimatedContainer(
+                  //         duration: const Duration(milliseconds: 220),
+                  //         width: 48,
+                  //         height: 26,
+                  //         decoration: BoxDecoration(
+                  //           color: _isAvailable
+                  //               ? AppColors.green
+                  //               : AppColors.border,
+                  //           borderRadius: BorderRadius.circular(13),
+                  //         ),
+                  //         child: AnimatedAlign(
+                  //           duration: const Duration(milliseconds: 220),
+                  //           alignment: _isAvailable
+                  //               ? Alignment.centerRight
+                  //               : Alignment.centerLeft,
+                  //           child: Container(
+                  //             margin: const EdgeInsets.all(3),
+                  //             width: 20,
+                  //             height: 20,
+                  //             decoration: const BoxDecoration(
+                  //                 color: Colors.white, shape: BoxShape.circle),
+                  //           ),
+                  //         ),
+                  //       ),
+                  //     ),
+                  //   ]),
+                  // ),
 
                   const SizedBox(height: 28),
 
@@ -389,25 +389,25 @@ class _EditClinicProfileScreenState extends State<EditClinicProfileScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           GhostBackButton(onTap: () => Navigator.pop(context)),
-          const Spacer(),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.18),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.white.withOpacity(0.3)),
-            ),
-            child: Row(children: [
-              const Icon(Icons.edit_outlined, color: Colors.white, size: 14),
-              const SizedBox(width: 6),
-              const Text('تعديل الملف',
-                  style: TextStyle(
-                      fontFamily: 'Cairo',
-                      fontSize: 12,
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600)),
-            ]),
-          ),
+          // const Spacer(),
+          // Container(
+          //   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          //   decoration: BoxDecoration(
+          //     color: Colors.white.withOpacity(0.18),
+          //     borderRadius: BorderRadius.circular(20),
+          //     border: Border.all(color: Colors.white.withOpacity(0.3)),
+          //   ),
+          //   child: Row(children: [
+          //     const Icon(Icons.edit_outlined, color: Colors.white, size: 14),
+          //     const SizedBox(width: 6),
+          //     const Text('تعديل الملف',
+          //         style: TextStyle(
+          //             fontFamily: 'Cairo',
+          //             fontSize: 12,
+          //             color: Colors.white,
+          //             fontWeight: FontWeight.w600)),
+          //   ]),
+          // ),
         ]),
         const SizedBox(height: 20),
         // Avatar + name

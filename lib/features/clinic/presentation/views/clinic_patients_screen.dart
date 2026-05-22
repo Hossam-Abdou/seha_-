@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shimmer/shimmer.dart';
 import '../../../../config/routes/routes.dart';
 import '../../../../core/app_colors/app_colors.dart';
 import '../../../../core/widgets/app_widgets.dart';
@@ -8,7 +9,6 @@ import '../../../../data/models/appointment_model.dart';
 import '../cubits/clinic_cubit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../data/models/patient_model.dart';
-import '../../../../data/models/medical_record_model.dart';
 import 'add_medical_record_screen.dart';
 
 // ═══════════════════════════════════════════════════════════════════
@@ -234,6 +234,7 @@ class ClinicPatientDetailScreen extends StatefulWidget {
 
 class _ClinicPatientDetailScreenState extends State<ClinicPatientDetailScreen> {
   late ApptStatus _status;
+  int _selectedTab = 0;
 
   @override
   void initState() {
@@ -337,8 +338,14 @@ class _ClinicPatientDetailScreenState extends State<ClinicPatientDetailScreen> {
                     ),
                     const SizedBox(width: 14),
                     Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(patientName, style: const TextStyle(fontFamily: 'Cairo', fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white)),
-                      Text(patientPhone, style: const TextStyle(fontFamily: 'Cairo', fontSize: 13, color: Colors.white70)),
+                      if (isLoading && patientData == null) ...[
+                        Shimmer.fromColors(baseColor: Colors.white24, highlightColor: Colors.white10, child: Container(width: 120, height: 18, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4)))),
+                        const SizedBox(height: 6),
+                        Shimmer.fromColors(baseColor: Colors.white24, highlightColor: Colors.white10, child: Container(width: 80, height: 13, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4)))),
+                      ] else ...[
+                        Text(patientName, style: const TextStyle(fontFamily: 'Cairo', fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white)),
+                        Text(patientPhone, style: const TextStyle(fontFamily: 'Cairo', fontSize: 13, color: Colors.white70)),
+                      ],
                     ]),
                     const Spacer(),
                     Row(children: [
@@ -350,55 +357,102 @@ class _ClinicPatientDetailScreenState extends State<ClinicPatientDetailScreen> {
                 ]),
               ),
             ),
-            if (widget.appointment != null)
+            if (widget.appointment == null)
+              SliverToBoxAdapter(
+                child: _buildTabs(),
+              ),
+            if (_selectedTab == 0) ...[
+              if (widget.appointment != null)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                    child: AppCard(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('تفاصيل الموعد', style: AppTextStyles.label),
+                          const SizedBox(height: 14),
+                          InfoRow(icon: Icons.calendar_today_rounded, iconBg: AppColors.cLight, label: 'التاريخ', value: widget.appointment!.date),
+                          InfoRow(icon: Icons.access_time_rounded, iconBg: AppColors.cLight, label: 'الوقت', value: widget.appointment!.time),
+                          InfoRow(icon: Icons.person_rounded, iconBg: AppColors.cLight, label: 'الطبيب', value: widget.appointment!.doctor?.name ?? '—'),
+                          InfoRow(icon: Icons.credit_card_rounded, iconBg: AppColors.cLight, label: 'رقم المرجع', value: widget.appointment!.bookingRef ?? '—', isLast: true),
+                        ])),
+                  ),
+                ),
+              if (isLoading && patientData == null)
+                const SliverToBoxAdapter(child: _DetailCardShimmer())
+              else
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                    child: AppCard(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('معلومات المريض', style: AppTextStyles.label),
+                      const SizedBox(height: 14),
+                      InfoRow(icon: Icons.cake_rounded, iconBg: AppColors.pLight, label: 'تاريخ الميلاد', value: patientData?.birthDate ?? '—'),
+                      InfoRow(icon: Icons.bloodtype_rounded, iconBg: AppColors.redLight, label: 'فصيلة الدم', value: patientData?.bloodType ?? '—'),
+                      InfoRow(icon: Icons.history_rounded, iconBg: AppColors.cLight, label: 'الجنس', value: patientData?.gender == 'male' ? 'ذكر' : (patientData?.gender == 'female' ? 'أنثى' : '—')),
+                      InfoRow(icon: Icons.medication_rounded, iconBg: AppColors.greenLight, label: 'الحساسية', value: patientData?.allergies ?? 'لا يوجد', isLast: true),
+                    ])),
+                  ),
+                ),
+              _buildActionButtons(patientName: patientName),
+            ] else ...[
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                  child: AppCard(
-                      padding: const EdgeInsets.all(18),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('تفاصيل الموعد', style: AppTextStyles.label),
-                        const SizedBox(height: 14),
-                        InfoRow(icon: Icons.calendar_today_rounded, iconBg: AppColors.cLight, label: 'التاريخ', value: widget.appointment!.date),
-                        InfoRow(icon: Icons.access_time_rounded, iconBg: AppColors.cLight, label: 'الوقت', value: widget.appointment!.time),
-                        InfoRow(icon: Icons.person_rounded, iconBg: AppColors.cLight, label: 'الطبيب', value: widget.appointment!.doctor?.name ?? '—'),
-                        InfoRow(icon: Icons.credit_card_rounded, iconBg: AppColors.cLight, label: 'رقم المرجع', value: widget.appointment!.bookingRef ?? '—', isLast: true),
-                      ])),
+                  child: _PatientSummaryCard(summary: summary),
                 ),
               ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                child: AppCard(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('معلومات المريض', style: AppTextStyles.label),
-                  const SizedBox(height: 14),
-                  InfoRow(icon: Icons.cake_rounded, iconBg: AppColors.pLight, label: 'تاريخ الميلاد', value: patientData?.birthDate ?? '—'),
-                  InfoRow(icon: Icons.bloodtype_rounded, iconBg: AppColors.redLight, label: 'فصيلة الدم', value: patientData?.bloodType ?? '—'),
-                  InfoRow(icon: Icons.history_rounded, iconBg: AppColors.cLight, label: 'الجنس', value: patientData?.gender == 'male' ? 'ذكر' : (patientData?.gender == 'female' ? 'أنثى' : '—')),
-                  InfoRow(icon: Icons.medication_rounded, iconBg: AppColors.greenLight, label: 'الحساسية', value: patientData?.allergies ?? 'لا يوجد', isLast: true),
-                ])),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                child: _PatientSummaryCard(summary: summary),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                child: _AppointmentsHistory(
-                  appointments: patientAppointments,
-                  isLoading: isLoading && patientAppointments.isEmpty,
-                  onRefresh: _loadData, // Pass the reload function down[cite: 1]
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                  child: _AppointmentsHistory(
+                    appointments: patientAppointments,
+                    isLoading: isLoading && patientAppointments.isEmpty,
+                    onRefresh: _loadData, // Pass the reload function down
+                  ),
                 ),
               ),
-            ),
-            _buildActionButtons(patientName: patientName),
+            ],
             const SliverToBoxAdapter(child: SizedBox(height: 40)),
           ]);
         },
+      ),
+    );
+  }
+
+  Widget _buildTabs() {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.cPrimary.withOpacity(0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _TabButton(
+              title: widget.appointment != null ? 'تفاصيل الموعد' : 'بيانات المريض',
+              isActive: _selectedTab == 0,
+              onTap: () => setState(() => _selectedTab = 0),
+            ),
+          ),
+          Expanded(
+            child: _TabButton(
+              title: 'السجل الطبي',
+              isActive: _selectedTab == 1,
+              onTap: () => setState(() => _selectedTab = 1),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -531,6 +585,17 @@ class _PatientSummaryCard extends StatelessWidget {
     final cancelled = summary?['cancelled'] ?? 0;
     final pending = total - completed - cancelled;
 
+    if (summary == null) {
+      return Shimmer.fromColors(
+        baseColor: Colors.grey[200]!,
+        highlightColor: Colors.grey[50]!,
+        child: AppCard(
+          padding: EdgeInsets.zero,
+          child: Row(children: List.generate(7, (i) => i.isEven ? Expanded(child: Container(height: 60, color: Colors.white)) : Container(width: 1, height: 40, color: Colors.white))),
+        ),
+      );
+    }
+
     return AppCard(
       padding: EdgeInsets.zero,
       child: Row(children: [
@@ -609,7 +674,7 @@ class _AppointmentsHistory extends StatelessWidget {
             ),
             const Divider(height: 1),
             if (isLoading)
-              const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
+              const _HistoryShimmer()
             else if (appointments.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(40),
@@ -884,6 +949,103 @@ class _ContactBtn extends StatelessWidget {
       width: 36, height: 36,
       decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
       child: Center(child: Image.asset(iconPath, width: 17, height: 17)),
+    );
+  }
+}
+
+class _TabButton extends StatelessWidget {
+  final String title;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  const _TabButton({
+    required this.title,
+    required this.isActive,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: isActive ? AppColors.cPrimary : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Center(
+          child: Text(
+            title,
+            style: TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              color: isActive ? Colors.white : AppColors.textSub,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+class _DetailCardShimmer extends StatelessWidget {
+  const _DetailCardShimmer();
+
+  @override
+  Widget build(BuildContext context) {
+    return Shimmer.fromColors(
+      baseColor: Colors.grey[300]!,
+      highlightColor: Colors.grey[100]!,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+        child: AppCard(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(width: 100, height: 14, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4))),
+              const SizedBox(height: 18),
+              ...List.generate(4, (index) => Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Row(children: [
+                  Container(width: 24, height: 24, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
+                  const SizedBox(width: 12),
+                  Container(width: 60, height: 10, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4))),
+                  const Spacer(),
+                  Container(width: 80, height: 10, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4))),
+                ]),
+              )),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HistoryShimmer extends StatelessWidget {
+  const _HistoryShimmer();
+
+  @override
+  Widget build(BuildContext context) {
+    return Shimmer.fromColors(
+      baseColor: Colors.grey[200]!,
+      highlightColor: Colors.grey[50]!,
+      child: ListView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: 3,
+        itemBuilder: (_, __) => Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Row(children: [
+            Container(width: 14, height: 14, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
+            const SizedBox(width: 16),
+            Expanded(child: Container(height: 80, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)))),
+          ]),
+        ),
+      ),
     );
   }
 }

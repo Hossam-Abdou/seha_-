@@ -166,14 +166,7 @@ class AppBackButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap ?? () => Navigator.of(context).pop(),
-      child: Container(
-        width: 38, height: 38,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: AppColors.pMid, width: 1.5),
-        ),
-        child: const Icon(Icons.arrow_back_ios_rounded, size: 15, color: AppColors.pPrimary),
-      ),
+      child: const Icon(Icons.arrow_back_ios_rounded, size: 16, color: AppColors.pPrimary),
     );
   }
 }

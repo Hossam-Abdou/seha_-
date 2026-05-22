@@ -95,7 +95,7 @@ class _EditClinicProfileScreenState extends State<EditClinicProfileScreen> {
           price: price,
         );
   }
- 
+
   @override
   Widget build(BuildContext context) {
     return BlocListener<ClinicCubit, ClinicState>(
@@ -269,30 +269,30 @@ class _EditClinicProfileScreenState extends State<EditClinicProfileScreen> {
                           size: 22,
                         ),
                       ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text('قبول المواعيد',
-                                  style: TextStyle(
-                                      fontFamily: 'Cairo',
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.text)),
-                              Text(
-                                _isAvailable
-                                    ? 'العيادة تقبل حجوزات جديدة'
-                                    : 'العيادة موقوفة مؤقتاً',
-                                style: TextStyle(
-                                    fontFamily: 'Cairo',
-                                    fontSize: 12,
-                                    color: _isAvailable
-                                        ? AppColors.green
-                                        : AppColors.textHint),
-                              ),
-                            ]),
-                      ),
+                      // const SizedBox(width: 14),
+                      // Expanded(
+                      //   child: Column(
+                      //       crossAxisAlignment: CrossAxisAlignment.start,
+                      //       children: [
+                      //         const Text('قبول المواعيد',
+                      //             style: TextStyle(
+                      //                 fontFamily: 'Cairo',
+                      //                 fontSize: 14,
+                      //                 fontWeight: FontWeight.w700,
+                      //                 color: AppColors.text)),
+                      //         Text(
+                      //           _isAvailable
+                      //               ? 'العيادة تقبل حجوزات جديدة'
+                      //               : 'العيادة موقوفة مؤقتاً',
+                      //           style: TextStyle(
+                      //               fontFamily: 'Cairo',
+                      //               fontSize: 12,
+                      //               color: _isAvailable
+                      //                   ? AppColors.green
+                      //                   : AppColors.textHint),
+                      //         ),
+                      //       ]),
+                      // ),
                       // Toggle
                       GestureDetector(
                         onTap: () =>
@@ -389,25 +389,25 @@ class _EditClinicProfileScreenState extends State<EditClinicProfileScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           GhostBackButton(onTap: () => Navigator.pop(context)),
-          const Spacer(),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.18),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.white.withOpacity(0.3)),
-            ),
-            child: Row(children: [
-              const Icon(Icons.edit_outlined, color: Colors.white, size: 14),
-              const SizedBox(width: 6),
-              const Text('تعديل الملف',
-                  style: TextStyle(
-                      fontFamily: 'Cairo',
-                      fontSize: 12,
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600)),
-            ]),
-          ),
+          // const Spacer(),
+          // Container(
+          //   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          //   decoration: BoxDecoration(
+          //     color: Colors.white.withOpacity(0.18),
+          //     borderRadius: BorderRadius.circular(20),
+          //     border: Border.all(color: Colors.white.withOpacity(0.3)),
+          //   ),
+          //   child: Row(children: [
+          //     const Icon(Icons.edit_outlined, color: Colors.white, size: 14),
+          //     const SizedBox(width: 6),
+          //     const Text('تعديل الملف',
+          //         style: TextStyle(
+          //             fontFamily: 'Cairo',
+          //             fontSize: 12,
+          //             color: Colors.white,
+          //             fontWeight: FontWeight.w600)),
+          //   ]),
+          // ),
         ]),
         const SizedBox(height: 20),
         // Avatar + name
