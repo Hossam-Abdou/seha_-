@@ -8,6 +8,7 @@ import '../../../../core/widgets/app_widgets.dart';
 import 'package:untitled7/generated/assets.dart';
 
 import '../cubits/patient_cubit.dart';
+import '../../../auth/presentation/cubits/auth_cubit.dart';
 
 // ═══════════════════════════════════════════════════════════════════
 // SEARCH SCREEN  (tab in bottom nav)
@@ -146,181 +147,7 @@ class _PatientSearchScreenState extends State<PatientSearchScreen> {
 }
 
 
-// ═══════════════════════════════════════════════════════════════════
-// NOTIFICATIONS SCREEN  (live — reads from Supabase)
-// [Routes.patientNotifications]
-// ═══════════════════════════════════════════════════════════════════
 
-class PatientNotificationsScreen extends StatefulWidget {
-  const PatientNotificationsScreen({super.key});
-  @override
-  State<PatientNotificationsScreen> createState() =>
-      _PatientNotificationsScreenState();
-}
-
-class _PatientNotificationsScreenState
-    extends State<PatientNotificationsScreen> {
-  List<Map<String, dynamic>> _items = [];
-  bool _loading = true;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    setState(() { _loading = true; _error = null; });
-    try {
-      final data = await NotificationService.instance.fetchAll();
-      if (mounted) setState(() { _items = data; _loading = false; });
-    } catch (e) {
-      if (mounted) setState(() { _error = 'تعذّر تحميل الإشعارات'; _loading = false; });
-    }
-  }
-
-  Future<void> _markAllRead() async {
-    await NotificationService.instance.markAllRead();
-    await _load();
-  }
-
-  // ── Pick icon & colour based on notification type ─────────
-  (String, Color) _iconFor(String? type) {
-    switch (type) {
-      case 'appointment': return (Assets.iconsPatientNavAppointments, AppColors.cLight);
-      case 'reminder':    return (Assets.iconsTimeClock,              AppColors.amberLight);
-      case 'payment':     return (Assets.iconsPriceMoney,             AppColors.greenLight);
-      case 'promo':       return (Assets.iconsPremiumDiamond,         AppColors.pLight);
-      case 'cancelled':   return (Assets.iconsBusyUnavailable,        AppColors.redLight);
-      default:            return (Assets.iconsNotificationBell,       AppColors.pLight);
-    }
-  }
-
-  String _timeAgo(String? iso) {
-    if (iso == null) return '';
-    try {
-      final dt  = DateTime.parse(iso).toLocal();
-      final diff = DateTime.now().difference(dt);
-      if (diff.inMinutes < 60)  return 'منذ ${diff.inMinutes} دقيقة';
-      if (diff.inHours  < 24)  return 'منذ ${diff.inHours} ساعة';
-      if (diff.inDays   < 7)   return 'منذ ${diff.inDays} يوم';
-      return 'منذ ${(diff.inDays / 7).floor()} أسبوع';
-    } catch (_) { return ''; }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final unread = _items.where((n) => n['is_read'] == false).length;
-
-    return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        leading: AppBackButton(onTap: () => Navigator.pop(context)),
-        title: Text('الإشعارات', style: AppTextStyles.h4),
-        actions: [
-          if (unread > 0)
-            TextButton(
-              onPressed: _markAllRead,
-              child: Text('تحديد الكل مقروء',
-                  style: AppTextStyles.label.copyWith(color: AppColors.pPrimary)),
-            ),
-        ],
-        bottom: const PreferredSize(
-            preferredSize: Size.fromHeight(1),
-            child: Divider(height: 1, color: AppColors.border)),
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.pPrimary))
-          : _error != null
-          ? Center(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(_error!, style: AppTextStyles.body),
-            const SizedBox(height: 12),
-            TextButton(onPressed: _load, child: const Text('إعادة المحاولة')),
-          ]))
-          : _items.isEmpty
-          ? Center(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('🔔', style: TextStyle(fontSize: 48)),
-            const SizedBox(height: 12),
-            Text('لا توجد إشعارات', style: AppTextStyles.body.copyWith(color: AppColors.textSub)),
-          ]))
-          : RefreshIndicator(
-        onRefresh: _load,
-        color: AppColors.pPrimary,
-        child: ListView.separated(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          itemCount: _items.length,
-          separatorBuilder: (_, __) =>
-          const Divider(height: 1, color: AppColors.border),
-          itemBuilder: (_, i) {
-            final n       = _items[i];
-            final isUnread = n['is_read'] == false;
-            final (iconPath, iconBg) = _iconFor(n['type']?.toString());
-            return GestureDetector(
-              onTap: () async {
-                if (isUnread) {
-                  await NotificationService.instance
-                      .markRead(n['id'].toString());
-                  setState(() => _items[i]['is_read'] = true);
-                }
-              },
-              child: Container(
-                color: isUnread
-                    ? AppColors.pLight.withOpacity(0.4)
-                    : Colors.transparent,
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 44, height: 44,
-                        decoration: BoxDecoration(
-                            color: iconBg,
-                            borderRadius: BorderRadius.circular(14)),
-                        child: Center(
-                            child: Image.asset(iconPath,
-                                width: 20, height: 20)),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                          child: Column(
-                              crossAxisAlignment:
-                              CrossAxisAlignment.start,
-                              children: [
-                                Text(n['title']?.toString() ?? '',
-                                    style: AppTextStyles.bodyMd),
-                                const SizedBox(height: 4),
-                                Text(n['body']?.toString() ?? '',
-                                    style: AppTextStyles.bodySm
-                                        .copyWith(height: 1.5)),
-                                const SizedBox(height: 6),
-                                Text(
-                                  _timeAgo(n['created_at']?.toString()),
-                                  style: AppTextStyles.label.copyWith(
-                                      color: isUnread
-                                          ? AppColors.pPrimary
-                                          : AppColors.textHint),
-                                ),
-                              ])),
-                      if (isUnread)
-                        Container(
-                            width: 8,
-                            height: 8,
-                            margin: const EdgeInsets.only(top: 4),
-                            decoration: const BoxDecoration(
-                                color: AppColors.pPrimary,
-                                shape: BoxShape.circle)),
-                    ]),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
 
 // ═══════════════════════════════════════════════════════════════════
 // PATIENT SETTINGS SCREEN
@@ -365,9 +192,9 @@ class PatientSettingsScreen extends StatelessWidget {
           label: '🚪 تسجيل الخروج',
           bg: AppColors.redLight,
           textColor: AppColors.red,
-          onTap: () {
-            context.read<PatientCubit>().logout();
-            Navigator.pushNamedAndRemoveUntil(context, Routes.userType, (route) => false);
+          onTap: () async {
+            await context.read<AuthCubit>().logout();
+            if (context.mounted) Navigator.pushNamedAndRemoveUntil(context, Routes.userType, (route) => false);
           },
         ),
       ]),

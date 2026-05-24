@@ -7,6 +7,7 @@ import '../../../../core/widgets/app_widgets.dart';
 import 'package:untitled7/generated/assets.dart';
 
 import '../cubits/patient_cubit.dart';
+import '../../../auth/presentation/cubits/auth_cubit.dart';
 
 class PatientProfileScreen extends StatelessWidget {
   const PatientProfileScreen({super.key});
@@ -162,9 +163,9 @@ class PatientProfileScreen extends StatelessWidget {
                     label: '🚪 تسجيل الخروج', 
                     bg: AppColors.redLight, 
                     textColor: AppColors.red,
-                    onTap: () {
-                      context.read<PatientCubit>().logout();
-                      Navigator.pushNamedAndRemoveUntil(context, Routes.userType, (route) => false);
+                    onTap: () async {
+                      await context.read<AuthCubit>().logout();
+                      if (context.mounted) Navigator.pushNamedAndRemoveUntil(context, Routes.userType, (route) => false);
                     },
                   ),
                 ),

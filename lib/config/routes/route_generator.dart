@@ -9,6 +9,8 @@ import '../../data/models/appointment_model.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../features/clinic/presentation/views/add_medical_record_screen.dart';
 import '../../data/models/medical_record_model.dart';
+import '../../features/notifications/presentation/views/clinic_notification_screen.dart';
+import '../../features/notifications/presentation/views/patient_notification_screen.dart';
 import '../../features/patient/presentation/views/medical_record_details_screen.dart';
 import '../../features/patient/presentation/views/medical_record_screen.dart';
 import '../../features/patient/presentation/views/splash_screen.dart';

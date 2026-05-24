@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../config/routes/routes.dart';
 import '../../../../core/app_colors/app_colors.dart';
 import 'package:untitled7/generated/assets.dart';
@@ -32,7 +33,23 @@ class _SplashScreenState extends State<SplashScreen>
   Future<void> _navigate() async {
     await Future.delayed(const Duration(milliseconds: 2200));
     if (!mounted) return;
-    Navigator.pushReplacementNamed(context, Routes.userType);
+
+    // ── Check for a saved session ────────────────────────────
+    final prefs = await SharedPreferences.getInstance();
+    final String? userId = prefs.getString('user_id');
+    final String? role   = prefs.getString('role');
+
+    if (!mounted) return;
+
+    if (userId != null && userId.isNotEmpty && role != null) {
+      if (role == 'clinic') {
+        Navigator.pushReplacementNamed(context, Routes.clinicHome);
+      } else {
+        Navigator.pushReplacementNamed(context, Routes.patientHome);
+      }
+    } else {
+      Navigator.pushReplacementNamed(context, Routes.userType);
+    }
   }
 
   @override

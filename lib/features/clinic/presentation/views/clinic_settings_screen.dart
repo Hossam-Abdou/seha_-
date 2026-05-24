@@ -8,6 +8,7 @@ import 'package:untitled7/generated/assets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../cubits/clinic_cubit.dart';
+import '../../../../features/auth/presentation/cubits/auth_cubit.dart';
 import '../../../../data/models/clinic_model.dart';
 import '../../../../data/models/doctor_model.dart';
 
@@ -238,6 +239,21 @@ class _ClinicSettingsScreenState extends State<ClinicSettingsScreen> {
                           Navigator.pushNamed(context, Routes.clinicReports)),
                 ]),
                 const SizedBox(height: 24),
+
+                // ── Logout ───────────────────────────────────────
+                AppButton(
+                  label: '🚪 تسجيل الخروج',
+                  bg: AppColors.redLight,
+                  textColor: AppColors.red,
+                  onTap: () async {
+                    await context.read<AuthCubit>().logout();
+                    if (context.mounted) {
+                      Navigator.pushNamedAndRemoveUntil(
+                          context, Routes.userType, (route) => false);
+                    }
+                  },
+                ),
+                const SizedBox(height: 32),
               ])),
             ),
           ]);
