@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../config/routes/routes.dart';
 import '../../../../core/app_colors/app_colors.dart';
+import '../../../../core/notification_service.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import 'package:untitled7/generated/assets.dart';
 import '../cubits/clinic_cubit.dart';
@@ -95,7 +96,7 @@ class _ClinicReportsScreenState extends State<ClinicReportsScreen> {
                   child: Column(children: [
                     Row(children: [
                       Container(width: 38, height: 38, decoration: BoxDecoration(color: AppColors.cLight, shape: BoxShape.circle),
-                        child: Center(child: Image.asset(d.$1, width: 20, height: 20))),
+                          child: Center(child: Image.asset(d.$1, width: 20, height: 20))),
                       const SizedBox(width: 10),
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(d.$2, style: AppTextStyles.bodyMd),
@@ -131,7 +132,7 @@ class _ReportCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: Row(children: [
         Container(width: 40, height: 40, decoration: BoxDecoration(color: color.withOpacity(0.12), borderRadius: BorderRadius.circular(12)),
-          child: Center(child: Image.asset(iconPath, width: 20, height: 20))),
+            child: Center(child: Image.asset(iconPath, width: 20, height: 20))),
         const SizedBox(width: 10),
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(number, style: TextStyle(fontFamily: 'Cairo', fontSize: 22, fontWeight: FontWeight.w900, color: color)),
@@ -356,11 +357,11 @@ class _ClinicAddDoctorScreenState extends State<ClinicAddDoctorScreen> {
                 child: Center(child: Image.asset(Assets.iconsDoctorMale, width: 44, height: 44)),
               ),
               Positioned(bottom: 0, left: 0,
-                child: Container(
-                  width: 28, height: 28,
-                  decoration: const BoxDecoration(color: AppColors.cPrimary, shape: BoxShape.circle),
-                  child: const Icon(Icons.edit_rounded, size: 14, color: Colors.white),
-                )),
+                  child: Container(
+                    width: 28, height: 28,
+                    decoration: const BoxDecoration(color: AppColors.cPrimary, shape: BoxShape.circle),
+                    child: const Icon(Icons.edit_rounded, size: 14, color: Colors.white),
+                  )),
             ])),
             const SizedBox(height: 24),
 
@@ -658,60 +659,185 @@ class _TimePill extends StatelessWidget {
   }
 }
 
-class ClinicNotificationsScreen extends StatelessWidget {
-  const ClinicNotificationsScreen({super.key});
+// ═══════════════════════════════════════════════════════════════════
+// CLINIC NOTIFICATIONS SCREEN  (live — reads from Supabase)
+// [Routes.clinicNotifications]
+// ═══════════════════════════════════════════════════════════════════
 
-  static const _notifs = [
-    _ClinicNotif(Assets.iconsPatientNavAppointments, AppColors.cLight,    'حجز جديد',            'أحمد الكندري حجز موعد الأحد 6 أبريل • 10:00 ص',    '5 دقائق', true),
-    _ClinicNotif(Assets.iconsBusyUnavailable,         AppColors.redLight,  'إلغاء موعد',          'خالد البدر ألغى موعده المقرر غداً الساعة 4:00 م',  'ساعة',    true),
-    _ClinicNotif(Assets.iconsPriceMoney,              AppColors.greenLight,'دفع مستلم',            'استلام 5.000 د.ك من فاطمة العنزي عبر KNET',         'أمس',     false),
-    _ClinicNotif(Assets.iconsStatsChart,              AppColors.amberLight,'تقرير أسبوعي',        'تقرير هذا الأسبوع جاهز: 28 موعداً • 140 د.ك',        'يومان',   false),
-    _ClinicNotif(Assets.iconsPremiumDiamond,          AppColors.amberLight,'تجديد الاشتراك',     'يتجدد اشتراكك في 1 مايو 2026 — يوم آخر',             '3 أيام',  false),
-  ];
+class ClinicNotificationsScreen extends StatefulWidget {
+  const ClinicNotificationsScreen({super.key});
+  @override
+  State<ClinicNotificationsScreen> createState() =>
+      _ClinicNotificationsScreenState();
+}
+
+class _ClinicNotificationsScreenState
+    extends State<ClinicNotificationsScreen> {
+  List<Map<String, dynamic>> _items = [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final data = await NotificationService.instance.fetchAll();
+      if (mounted) setState(() { _items = data; _loading = false; });
+    } catch (e) {
+      if (mounted) setState(() { _error = 'تعذّر تحميل الإشعارات'; _loading = false; });
+    }
+  }
+
+  Future<void> _markAllRead() async {
+    await NotificationService.instance.markAllRead();
+    await _load();
+  }
+
+  (String, Color) _iconFor(String? type) {
+    switch (type) {
+      case 'appointment': return (Assets.iconsPatientNavAppointments, AppColors.cLight);
+      case 'cancelled':   return (Assets.iconsBusyUnavailable,        AppColors.redLight);
+      case 'payment':     return (Assets.iconsPriceMoney,             AppColors.greenLight);
+      case 'report':      return (Assets.iconsStatsChart,             AppColors.amberLight);
+      case 'subscription':return (Assets.iconsPremiumDiamond,         AppColors.amberLight);
+      default:            return (Assets.iconsNotificationBell,       AppColors.cLight);
+    }
+  }
+
+  String _timeAgo(String? iso) {
+    if (iso == null) return '';
+    try {
+      final dt   = DateTime.parse(iso).toLocal();
+      final diff  = DateTime.now().difference(dt);
+      if (diff.inMinutes < 60) return 'منذ ${diff.inMinutes} دقيقة';
+      if (diff.inHours  < 24) return 'منذ ${diff.inHours} ساعة';
+      if (diff.inDays   <  7) return 'منذ ${diff.inDays} يوم';
+      return 'منذ ${(diff.inDays / 7).floor()} أسبوع';
+    } catch (_) { return ''; }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final unread = _items.where((n) => n['is_read'] == false).length;
+
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         leading: AppBackButton(onTap: () => Navigator.pop(context)),
         title: Text('الإشعارات', style: AppTextStyles.h4),
         backgroundColor: AppColors.white,
-        bottom: const PreferredSize(preferredSize: Size.fromHeight(1), child: Divider(height: 1, color: AppColors.border)),
+        actions: [
+          if (unread > 0)
+            TextButton(
+              onPressed: _markAllRead,
+              child: Text('تحديد الكل مقروء',
+                  style: AppTextStyles.label
+                      .copyWith(color: AppColors.cPrimary)),
+            ),
+        ],
+        bottom: const PreferredSize(
+            preferredSize: Size.fromHeight(1),
+            child: Divider(height: 1, color: AppColors.border)),
       ),
-      body: ListView.separated(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        itemCount: _notifs.length,
-        separatorBuilder: (_, __) => const Divider(height: 1, color: AppColors.border),
-        itemBuilder: (_, i) {
-          final n = _notifs[i];
-          return Container(
-            color: n.isUnread ? AppColors.cLight.withOpacity(0.4) : Colors.transparent,
-            padding: const EdgeInsets.all(16),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(width: 44, height: 44, decoration: BoxDecoration(color: n.iconBg, borderRadius: BorderRadius.circular(14)),
-                child: Center(child: Image.asset(n.iconPath, width: 20, height: 20))),
-              const SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(n.title, style: AppTextStyles.bodyMd),
-                const SizedBox(height: 4),
-                Text(n.body, style: AppTextStyles.bodySm.copyWith(height: 1.5)),
-                const SizedBox(height: 6),
-                Text(n.time, style: AppTextStyles.label.copyWith(color: n.isUnread ? AppColors.cPrimary : AppColors.textHint)),
-              ])),
-              if (n.isUnread)
-                Container(width: 8, height: 8, margin: const EdgeInsets.only(top: 4), decoration: const BoxDecoration(color: AppColors.cPrimary, shape: BoxShape.circle)),
-            ]),
-          );
-        },
+      body: _loading
+          ? const Center(
+          child: CircularProgressIndicator(color: AppColors.cPrimary))
+          : _error != null
+          ? Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(_error!, style: AppTextStyles.body),
+            const SizedBox(height: 12),
+            TextButton(
+                onPressed: _load,
+                child: const Text('إعادة المحاولة')),
+          ]))
+          : _items.isEmpty
+          ? Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('🔔', style: TextStyle(fontSize: 48)),
+            const SizedBox(height: 12),
+            Text('لا توجد إشعارات',
+                style: AppTextStyles.body
+                    .copyWith(color: AppColors.textSub)),
+          ]))
+          : RefreshIndicator(
+        onRefresh: _load,
+        color: AppColors.cPrimary,
+        child: ListView.separated(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          itemCount: _items.length,
+          separatorBuilder: (_, __) =>
+          const Divider(height: 1, color: AppColors.border),
+          itemBuilder: (_, i) {
+            final n        = _items[i];
+            final isUnread  = n['is_read'] == false;
+            final (iconPath, iconBg) =
+            _iconFor(n['type']?.toString());
+            return GestureDetector(
+              onTap: () async {
+                if (isUnread) {
+                  await NotificationService.instance
+                      .markRead(n['id'].toString());
+                  setState(() => _items[i]['is_read'] = true);
+                }
+              },
+              child: Container(
+                color: isUnread
+                    ? AppColors.cLight.withOpacity(0.4)
+                    : Colors.transparent,
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 44, height: 44,
+                        decoration: BoxDecoration(
+                            color: iconBg,
+                            borderRadius:
+                            BorderRadius.circular(14)),
+                        child: Center(
+                            child: Image.asset(iconPath,
+                                width: 20, height: 20)),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                          child: Column(
+                              crossAxisAlignment:
+                              CrossAxisAlignment.start,
+                              children: [
+                                Text(n['title']?.toString() ?? '',
+                                    style: AppTextStyles.bodyMd),
+                                const SizedBox(height: 4),
+                                Text(n['body']?.toString() ?? '',
+                                    style: AppTextStyles.bodySm
+                                        .copyWith(height: 1.5)),
+                                const SizedBox(height: 6),
+                                Text(
+                                  _timeAgo(n['created_at']?.toString()),
+                                  style: AppTextStyles.label.copyWith(
+                                      color: isUnread
+                                          ? AppColors.cPrimary
+                                          : AppColors.textHint),
+                                ),
+                              ])),
+                      if (isUnread)
+                        Container(
+                            width: 8, height: 8,
+                            margin: const EdgeInsets.only(top: 4),
+                            decoration: const BoxDecoration(
+                                color: AppColors.cPrimary,
+                                shape: BoxShape.circle)),
+                    ]),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
-}
-
-class _ClinicNotif {
-  final String iconPath, title, body, time;
-  final Color iconBg;
-  final bool isUnread;
-  const _ClinicNotif(this.iconPath, this.iconBg, this.title, this.body, this.time, this.isUnread);
 }
