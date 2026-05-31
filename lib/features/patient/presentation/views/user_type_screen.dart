@@ -22,14 +22,16 @@ class UserTypeScreen extends StatelessWidget {
             children: [
               const SizedBox(height: 12),
               // Logo mark
-              Container(
-                width: 52, height: 52,
-                decoration: BoxDecoration(color: AppColors.pLight, borderRadius: BorderRadius.circular(16)),
-                child: Center(
-                  child: Image.asset(Assets.svgAppLogoMedicalCross, width: 28, height: 28),
-                ),
-              ),
-              const SizedBox(height: 20),
+              // Container(
+              //   width: 65, height: 60,
+              //   decoration: BoxDecoration(color: AppColors.pLight, borderRadius: BorderRadius.circular(16)),
+              //   child: Center(
+              //     child: Image.asset(Assets.afyatik,),
+              //   ),
+              // ),
+            Image.asset(
+              Assets.afyatik,
+              width: MediaQuery.sizeOf(context).height * 0.15,),
               Text('مرحباً بك في مواعيدي', style: AppTextStyles.h2.copyWith(fontWeight: FontWeight.w900)),
               const SizedBox(height: 8),
               Text('حدد نوع حسابك للمتابعة', style: AppTextStyles.bodySm),

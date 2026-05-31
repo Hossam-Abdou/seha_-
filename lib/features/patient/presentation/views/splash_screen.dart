@@ -5,8 +5,7 @@ import '../../../../config/routes/routes.dart';
 import '../../../../core/app_colors/app_colors.dart';
 import 'package:untitled7/generated/assets.dart';
 
-/// Initial splash screen.
-/// Auto-navigates to [Routes.patientHome] after 2 seconds.
+/// الشاشة الترحيبية المحدثة - عافيتك
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -23,18 +22,19 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void initState() {
     super.initState();
-    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
-    _fade  = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
-    _scale = Tween<double>(begin: 0.8, end: 1.0).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutBack));
+    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200));
+    _fade  = CurvedAnimation(parent: _ctrl, curve: Curves.easeIn);
+    _scale = Tween<double>(begin: 0.85, end: 1.0).animate(
+      CurvedAnimation(parent: _ctrl, curve: Curves.easeOutBack),
+    );
     _ctrl.forward();
     _navigate();
   }
 
   Future<void> _navigate() async {
-    await Future.delayed(const Duration(milliseconds: 2200));
+    await Future.delayed(const Duration(milliseconds: 2500));
     if (!mounted) return;
 
-    // ── Check for a saved session ────────────────────────────
     final prefs = await SharedPreferences.getInstance();
     final String? userId = prefs.getString('user_id');
     final String? role   = prefs.getString('role');
@@ -61,92 +61,63 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(gradient: AppColors.splashGradient),
-        child: Stack(
-          children: [
-            // Decorative circles
-            Positioned(
-              top: -80, right: -80,
-              child: Container(
-                width: 280, height: 280,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withOpacity(0.06),
-                ),
+      backgroundColor: Colors.white, // خلفية بيضاء نقية مريحة للعين تبرز الشعار اللامع
+      body: Stack(
+        children: [
+          // تأثير إضاءة خلفي علوي خفيف وناعم (Cinematic Ambient Light)
+          Positioned(
+            top: -150,
+            left: MediaQuery.of(context).size.width * 0.1,
+            right: MediaQuery.of(context).size.width * 0.1,
+            child: Container(
+              width: 350,
+              height: 350,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                // استخدام لون هادئ من درجات الـ Light المتناسقة مع شعارك الأخضر
+                color: AppColors.pLight.withOpacity(0.4),
               ),
             ),
-            Positioned(
-              bottom: -60, left: -60,
-              child: Container(
-                width: 220, height: 220,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withOpacity(0.04),
-                ),
-              ),
-            ),
-            // Center content
-            Center(
-              child: FadeTransition(
-                opacity: _fade,
-                child: ScaleTransition(
-                  scale: _scale,
+          ),
+
+          // محتوى المنتصف الرئيسي
+          Center(
+            child: FadeTransition(
+              opacity: _fade,
+              child: ScaleTransition(
+                scale: _scale,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 40),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Logo box
-                      Container(
-                        width: 100, height: 100,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(32),
-                          border: Border.all(color: Colors.white.withOpacity(0.3), width: 2),
-                        ),
-                        child:  Center(
-                          child: Image.asset(Assets.svgAppLogoMedicalCross, width: 52, height: 52),
-                        ),
+                      // عرض الشعار مباشرة كبطل أساسي للشاشة وبحجم مريح ومفتوح دون حواف تقيده
+                      Image.asset(
+                        Assets.afyatik,
+                        width: MediaQuery.of(context).size.width * 0.65, // يغطي 65% من عرض الشاشة ليكون واضحاً جداً
+                        fit: BoxFit.contain,
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 16),
+
+                      // الوصف الإضافي بتنسيق محاذي ومنظم
                       Text(
-                        'مواعيدي',
+                        'حجز المواعيد الطبية في الكويت بكل سهولة وأمان',
                         style: GoogleFonts.cairo(
-                          fontSize: 36, fontWeight: FontWeight.w900,
-                          color: Colors.white, letterSpacing: -1,
+                          fontSize: 14,
+                          color: Colors.black54,
+                          fontWeight: FontWeight.w500,
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'حجز المواعيد الطبية في الكويت\nبكل سهولة وأمان',
-                        style: GoogleFonts.cairo(fontSize: 15, color: Colors.white70, height: 1.6),
                         textAlign: TextAlign.center,
                       ),
-                      const SizedBox(height: 32),
-                      // Feature pills
-                      Wrap(
-                        spacing: 10, runSpacing: 8,
-                        alignment: WrapAlignment.center,
-                        children: ['⚡ حجز فوري', '💳 دفع آمن', '🔔 تذكيرات']
-                            .map((t) => Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.15),
-                                    borderRadius: BorderRadius.circular(50),
-                                    border: Border.all(color: Colors.white.withOpacity(0.25)),
-                                  ),
-                                  child: Text(t, style: GoogleFonts.cairo(fontSize: 12, color: Colors.white.withOpacity(0.85), fontWeight: FontWeight.w700)),
-                                ))
-                            .toList(),
-                      ),
-                      const SizedBox(height: 52),
-                      // Loading indicator
-                      SizedBox(
-                        width: 24, height: 24,
+                      const SizedBox(height: 48),
+
+                      // مؤشر التحميل بتصميم عصري وألوان متناسقة مع الهوية
+                      const SizedBox(
+                        width: 22,
+                        height: 22,
                         child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white.withOpacity(0.6),
+                          strokeWidth: 2.5,
+                          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF0D6E6E)), // لون طبي متميز ومتناسق مع الشعار
                         ),
                       ),
                     ],
@@ -154,8 +125,29 @@ class _SplashScreenState extends State<SplashScreen>
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+
+          // نص الحقوق أو اسم المشروع في الأسفل بشكل جمالي هادئ
+          Positioned(
+            bottom: 30,
+            left: 0,
+            right: 0,
+            child: FadeTransition(
+              opacity: _fade,
+              child: Center(
+                child: Text(
+                  'تطبيق مواعيدي الطبي © ٢٠٢٦',
+                  style: GoogleFonts.cairo(
+                    fontSize: 12,
+                    color: Colors.black38,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

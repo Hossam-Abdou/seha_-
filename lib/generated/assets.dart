@@ -66,5 +66,6 @@ class Assets {
   static const String translationsEn = 'assets/translations/en.json';
   static const String pending = 'assets/icons/pending.png';
   static const String cancel = 'assets/icons/cancel.png';
+  static const String afyatik = 'assets/icons/afyatik_logo.png';
 
 }

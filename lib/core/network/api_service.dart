@@ -24,7 +24,7 @@ class ApiService {
         onRequest: (options, handler) async {
           final prefs = await SharedPreferences.getInstance();
           final token = prefs.getString('access_token');
-          print('ApiService: Requesting ${options.path} with token: ${token?.substring(0, 10)}...');
+          // print('ApiService: Requesting ${options.path} with token: ${token?.substring(0, 10)}...');
           if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
           }
